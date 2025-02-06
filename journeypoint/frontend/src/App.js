@@ -13,9 +13,6 @@ function App() {
   return (
     <Router>
       <div className="main-content">
-        <Navbar />
-        <Home />
-        <Footer />
 
         <Routes>
           <Route path="/home" element={<Home />} />

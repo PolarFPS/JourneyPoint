@@ -1,8 +1,11 @@
 import React from 'react'
+import Navbar from "./Navbar"
+import Footer from "./footer"
 
 const AccountCreation = () => {
   return (
     <div>
+        <Navbar />
         <div class="mask">
             <div class="container py-5 px-5">
                 <div class="row d-flex justify-content-center align-items-center">
@@ -62,6 +65,7 @@ const AccountCreation = () => {
                 </div>
             </div>
         </div>
+        <Footer />
     </div>
   )
 }
