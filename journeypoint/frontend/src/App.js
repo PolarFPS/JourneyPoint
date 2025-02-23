@@ -5,6 +5,7 @@ import Navbar from "./Components/Navbar"
 import Footer from "./Components/footer"
 import AccountCreation from './Components/AccountCreation';
 import Home from "./Components/Home"
+import Login from './Components/login/Login';
 
 import { MapContainer, TileLayer} from "react-leaflet"
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
@@ -15,7 +16,8 @@ function App() {
       <div className="main-content">
 
         <Routes>
-          <Route path="/home" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Home />} />
           <Route path="/accountcreation" element={<AccountCreation />} />
         </Routes>
         

@@ -4,7 +4,12 @@ import { MapContainer, TileLayer} from "react-leaflet"
 import Navbar from "./Navbar"
 import Footer from "./footer"
 
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+
 const Home = () => {
+
   return (
     <div classname="home-container">
       <Navbar />

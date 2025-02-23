@@ -2,7 +2,7 @@ import React from 'react';
 
 const Footer = () => {
   return (
-    <div style={{ minHeight: '100vh', position: 'relative' }}>
+    <div style={{ minHeight: '10vh', position: 'relative' }}>
       <div style={{ paddingBottom: '60px' }}>
       </div>
 
