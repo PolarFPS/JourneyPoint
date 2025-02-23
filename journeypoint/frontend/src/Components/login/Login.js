@@ -55,21 +55,10 @@ const Login = () => {
       setLoading(false);
     }
   };
-  
 
-  // const handleSubmit = async (event) => {
-  //   event.preventDefault();
-  //   setLoading(true);
-  //   setShow(false);
-    
-  //   console.log(`Username :${inputUsername}, Password :${inputPassword}`);
-  //   if (inputUsername !== "admin" || inputPassword !== "admin") {
-  //     setShow(true);
-  //   }
-  //   setLoading(false);
-  // };
 
   const handlePassword = () => {};
+
 
   function delay(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
