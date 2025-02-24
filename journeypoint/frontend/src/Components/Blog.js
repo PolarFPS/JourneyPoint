@@ -3,12 +3,6 @@ import Navbar from "./Navbar";
 import Footer from "./footer";
 import vacation from "../images/vacation2.jpg";
 
-
-//later when the user is set up, we can use the user's name to display the blog
-//for now, we will use a simple input field to get the user's name
-//we will also use local storage to store the blogs
-
-
 const Blog = () => {
     localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
 
@@ -32,6 +26,8 @@ const Blog = () => {
     const addComment = (index) => {
         const updatedBlogs = [...blogs];
         updatedBlogs[index].comments.push({ user: userName, text: newComments[index] || '' });
+        setBlogs(updatedBlogs); // Update the state to reflect the new comment
+        setNewComments({ ...newComments, [index]: '' }); // Clear the comment input field
     };
 
     const likeBlog = (index) => {
