@@ -9,6 +9,7 @@ import Login from './Components/login/Login';
 
 import { MapContainer, TileLayer} from "react-leaflet"
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import Blog from './Components/Blog';
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Home />} />
           <Route path="/accountcreation" element={<AccountCreation />} />
+          <Route path="/blog" element={<Blog />} />
         </Routes>
         
       </div>
