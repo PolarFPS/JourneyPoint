@@ -1,0 +1,31 @@
+import './App.css';
+import "leaflet/dist/leaflet.css"
+import "./../node_modules/bootstrap/dist/css/bootstrap.min.css"
+import Navbar from "./Components/Navbar"
+import Footer from "./Components/footer"
+import AccountCreation from './Components/signup/AccountCreation';
+import Home from "./Components/Home"
+import Login from './Components/login/Login';
+
+import { MapContainer, TileLayer} from "react-leaflet"
+import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import Blog from './Components/Blog';
+
+function App() {
+  return (
+    <Router>
+      <div className="main-content">
+
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/accountcreation" element={<AccountCreation />} />
+          <Route path="/blog" element={<Blog />} />
+        </Routes>
+        
+      </div>
+    </Router>
+  );
+}
+
+export default App;
