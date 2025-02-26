@@ -6,6 +6,7 @@ import Footer from "./Components/footer"
 import AccountCreation from './Components/signup/AccountCreation';
 import Home from "./Components/Home"
 import Login from './Components/login/Login';
+import ProfilePage from './Components/ProfilePage';
 
 import { MapContainer, TileLayer} from "react-leaflet"
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
@@ -21,6 +22,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/accountcreation" element={<AccountCreation />} />
           <Route path="/blog" element={<Blog />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Routes>
         
       </div>
