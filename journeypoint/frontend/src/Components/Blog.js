@@ -4,7 +4,7 @@ import Footer from "./footer";
 import vacation from "../images/vacation2.jpg";
 
 const Blog = () => {
-    localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
+    // localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
 
     const [blogs, setBlogs] = useState(() => {
         const savedBlogs = localStorage.getItem('blogs');
