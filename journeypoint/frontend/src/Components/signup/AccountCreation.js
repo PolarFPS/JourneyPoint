@@ -1,10 +1,95 @@
-import React from 'react'
-import Navbar from "../Navbar"
-import Footer from "../footer"
-import './styles.css'; 
+import React, { useState } from 'react';
+import Navbar from "../Navbar";
+import Footer from "../footer";
+import './styles.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
 
 const AccountCreation = () => {
+  const [formData, setFormData] = useState({
+    username: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    dateOfBirth: '',
+    country: ''
+  });
+
+  const [termsAgreed, setTermsAgreed] = useState(false);
+
+  // Input Handler
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prevData) => ({
+      ...prevData,
+      [name]: value
+    }));
+  };
+
+  // Checkbox Handler
+  const handleCheckboxChange = (e) => {
+    setTermsAgreed(e.target.checked);
+  };
+
+  // Submit Handler
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // Check if passwords match
+    if (formData.password !== formData.confirmPassword) {
+      console.log('Passwords do not match!');
+      alert('Passwords do not match!');
+      return;
+    }
+
+    const requestData = {
+      username: formData.username,
+      email: formData.email,
+      password: formData.password,
+      password_repeat: formData.confirmPassword,
+      dob: formData.dateOfBirth,
+      country_of_origin: formData.country
+    };
+
+    // Checkbox for terms
+    if (!termsAgreed) {
+      alert('You must agree to the terms and conditions.');
+      return;
+    }
+
+    try {
+      const response = await fetch('https://jp-backend-kc80.onrender.com/auth/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      const data = await response.json();
+      console.error('Server response:', data);
+
+      if (response.ok) {
+        alert('Account created successfully!');
+      } else {
+        // Error and Detail Alerts
+        const errorMessage = data.message || 'Unknown error';
+        let errorDetails = '';
+
+        // detail can be both string or array
+        if (Array.isArray(data.detail)) {
+          errorDetails = data.detail.map(detail => detail.msg).join(', ');
+        } else if (typeof data.detail === 'string') {
+          errorDetails = data.detail;
+        }
+
+        alert(`Error: ${errorMessage}\nDetails: ${errorDetails}`);
+      }
+    } catch (error) {
+      console.error('Error:', error.message || error);
+      alert('Something went wrong. Please try again later.');
+    }
+  };
+
   return (
     <>
       <Navbar />
@@ -15,17 +100,19 @@ const AccountCreation = () => {
               <div className="card">
                 <div className="card-body">
                   <h2 className="text-uppercase text-center mb-5">Create an account</h2>
-                  <form action="https://jp-backend-kc80.onrender.com/auth/signup" method="POST">
+                  <form onSubmit={handleSubmit}>
                     <div className="form-outline mb-4">
                       <input
                         type="text"
                         id="form3Example1cg"
-                        name="name"
+                        name="username"
+                        value={formData.username}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
                       <label className="form-label" htmlFor="form3Example1cg">
-                        Your Name
+                        Username
                       </label>
                     </div>
 
@@ -34,6 +121,8 @@ const AccountCreation = () => {
                         type="email"
                         id="form3Example3cg"
                         name="email"
+                        value={formData.email}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
@@ -47,6 +136,8 @@ const AccountCreation = () => {
                         type="password"
                         id="form3Example4cg"
                         name="password"
+                        value={formData.password}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
@@ -59,7 +150,9 @@ const AccountCreation = () => {
                       <input
                         type="password"
                         id="form3Example4cdg"
-                        name="repeat_password"
+                        name="confirmPassword"
+                        value={formData.confirmPassword}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
@@ -72,7 +165,9 @@ const AccountCreation = () => {
                       <input
                         type="date"
                         id="form3Example5cg"
-                        name="dob"
+                        name="dateOfBirth"
+                        value={formData.dateOfBirth}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
@@ -86,6 +181,8 @@ const AccountCreation = () => {
                         type="text"
                         id="form3Example6cg"
                         name="country"
+                        value={formData.country}
+                        onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
                       />
@@ -100,6 +197,8 @@ const AccountCreation = () => {
                         type="checkbox"
                         value=""
                         id="form2Example3cg"
+                        checked={termsAgreed}
+                        onChange={handleCheckboxChange}
                       />
                       <label className="form-check-label" htmlFor="form2Example3g">
                         I agree to all statements in{' '}
