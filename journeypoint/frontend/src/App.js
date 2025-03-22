@@ -10,17 +10,18 @@ import ProfilePage from './Components/ProfilePage';
 import FAQ from "./Components/FAQ/faq";
 
 import { MapContainer, TileLayer} from "react-leaflet"
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import Blog from './Components/Blog';
 
 function App() {
+  const isLoggedIn = JSON.parse(localStorage.getItem("keepLoggedIn"));
   return (
     <Router>
       <div className="main-content">
 
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={isLoggedIn?<Navigate to={"/"}/>:<Home />} />
           <Route path="/accountcreation" element={<AccountCreation />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/profile" element={<ProfilePage />} />
