@@ -1,10 +1,27 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from "./Navbar";
 import Footer from "./footer";
 import vacation from "../images/vacation2.jpg";
 
 const Blog = () => {
-    localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
+      const navigate = useNavigate();
+    
+      const [isLoggedIn, setIsLoggedIn] = useState(false);
+      // Check if the user is logged in
+      useEffect(() => {
+        const loginStatus = localStorage.getItem('login'); // You can also use token or other flags
+        if (loginStatus !== 'true') {
+          navigate('/login'); // Redirect to login page if not logged in
+        } else {
+          setIsLoggedIn(true); // Set logged-in status to true
+        }
+      }, [navigate]);
+    
+      const handleEditProfile = () => {
+          navigate('/editprofile');
+        };
+    // localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
 
     const [blogs, setBlogs] = useState(() => {
         const savedBlogs = localStorage.getItem('blogs');

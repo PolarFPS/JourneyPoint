@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useEffect} from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './footer';
@@ -6,6 +6,17 @@ import './ProfilePage.css';
 
 const ProfilePage = () => {
   const navigate = useNavigate();
+
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // Check if the user is logged in
+  useEffect(() => {
+    const loginStatus = localStorage.getItem('login'); // You can also use token or other flags
+    if (loginStatus !== 'true') {
+      navigate('/login'); // Redirect to login page if not logged in
+    } else {
+      setIsLoggedIn(true); // Set logged-in status to true
+    }
+  }, [navigate]);
 
   const handleEditProfile = () => {
       navigate('/editprofile');
