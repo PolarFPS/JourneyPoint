@@ -41,7 +41,7 @@ const Login = () => {
         console.log("Login successful:", data);
         // Store token if authentication is successful
         localStorage.setItem("token", data.token); // Adjust based on API response
-        localStorage.setItem("usrename", inputUsername);
+        localStorage.setItem("username", inputUsername);
         // Redirect user or update UI
         navigate("/")
       } else {
