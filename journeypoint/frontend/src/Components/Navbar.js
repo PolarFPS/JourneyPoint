@@ -29,6 +29,9 @@ const Navbar = () => {
         <li class="nav-item">
             <Link className="nav-link active" to="/profile">Profile</Link>
         </li>
+        <li class="nav-item">
+            <Link className="nav-link active" to="/visit">Visit</Link>
+        </li>
         </ul>
     </div>
     </div>
