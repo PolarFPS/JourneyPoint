@@ -46,7 +46,7 @@ const Navbar = () => {
             </li>
 
            <li className="nav-item">
-              <a className="nav-link active" href="/FAQ">FAQ</Link>
+              <Link className="nav-link active" href="/FAQ">FAQ</Link>
             </li>
 
             {/* Login and SignUp only visible if the user is not logged in */}
