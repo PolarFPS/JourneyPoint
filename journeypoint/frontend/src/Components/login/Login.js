@@ -12,7 +12,6 @@ import Footer from "../footer"
 const Login = () => {
   const [inputUsername, setInputUsername] = useState("");
   const [inputPassword, setInputPassword] = useState("");
-
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -22,7 +21,7 @@ const Login = () => {
     event.preventDefault();
     setLoading(true);
     setShow(false); // Hide previous error message
-  
+
     try {
       const response = await fetch("https://jp-backend-kc80.onrender.com/auth/login", {
         method: "POST",
@@ -34,14 +33,15 @@ const Login = () => {
           password: inputPassword,
         }),
       });
-  
+
       const data = await response.json(); // Parse response JSON
-  
+
       if (response.ok) {
         console.log("Login successful:", data);
         // Store token if authentication is successful
         localStorage.setItem("token", data.token); // Adjust based on API response
         localStorage.setItem("username", inputUsername);
+        localStorage.setItem("login", "true"); // Store login status
         // Redirect user or update UI
         navigate("/")
       } else {
@@ -57,7 +57,7 @@ const Login = () => {
   };
 
 
-  const handlePassword = () => {};
+  const handlePassword = () => { };
 
 
   function delay(ms) {
