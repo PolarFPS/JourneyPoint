@@ -13,7 +13,7 @@ export default function Chatbox() {
     let temp = JSON.parse(JSON.stringify(message));
     temp.author = localStorage.getItem("username");
     try {
-    const response = fetch("http://127.0.0.1:8000/message", {
+    const response = fetch("https://jp-backend-kc80.onrender.com/message", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +79,7 @@ export default function Chatbox() {
 
   useEffect(() => {
     const interval = setInterval(() => {
-        fetch('http://127.0.0.1:8000/message', {
+        fetch('https://jp-backend-kc80.onrender.com/message', {
             // mode: 'no-cors',
             method: 'GET',
             headers: {
