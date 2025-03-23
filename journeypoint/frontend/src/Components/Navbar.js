@@ -37,11 +37,18 @@ const Navbar = () => {
         <div className="collapse navbar-collapse" id="navbarNav">
           <ul className="navbar-nav me-auto mb-2 mb-lg-0">
             <li className="nav-item">
-              <a className="nav-link active" aria-current="page" href="/">Home</a>
+              <a className="nav-link active" aria-current="page" href="/">Home</Link>
             </li>
+    
+            {/* Always show the Visit and FAQ link */}
             <li className="nav-item">
-              <a className="nav-link active" href="/FAQ">FAQ</a>
+              <Link className="nav-link active" to="/visit">Visit</Link>
             </li>
+
+           <li className="nav-item">
+              <a className="nav-link active" href="/FAQ">FAQ</Link>
+            </li>
+
             {/* Login and SignUp only visible if the user is not logged in */}
             {!isLoggedIn && (
               <>

@@ -21,8 +21,7 @@ const Blog = () => {
       const handleEditProfile = () => {
           navigate('/editprofile');
         };
-    // localStorage.clear(); // Clear local storage for now you can remove if if you want to save blogs
-
+  
     const [blogs, setBlogs] = useState(() => {
         const savedBlogs = localStorage.getItem('blogs');
         return savedBlogs ? JSON.parse(savedBlogs) : [];
