@@ -1,14 +1,75 @@
 import React from 'react'
 import "leaflet/dist/leaflet.css"
-import { MapContainer, TileLayer} from "react-leaflet"
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet"
 import Navbar from "./Navbar"
 import Footer from "./footer"
+import L from "leaflet";
+import pin from "../images/pin.png";
+
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 
 const Home = () => {
+  const [pins, setPins] = useState([]); // Stores dropped pins
+  const [username, setUsername] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [pinMode, setPinMode] = useState(false); // Pin placement toggle
+
+
+  // Fetch username and login status from localStorage
+    useEffect(() => {
+      const storedUsername = localStorage.getItem('username');
+      const storedLoginStatus = localStorage.getItem('login');
+
+      if (storedUsername && storedLoginStatus === 'true') {
+        setUsername(storedUsername);
+        setIsLoggedIn(true);
+      }
+    }, []);
+
+    // Function to handle pin placement
+    const MapClickHandler = () => {
+      useMapEvents({
+        click: (e) => {
+          const { lat, lng } = e.latlng;
+          const newPin = { lat, lng };
+
+          // Show confirmation dialog
+          const confirmSave = window.confirm(`Save this pin at (${lat.toFixed(5)}, ${lng.toFixed(5)})?`);
+          if (confirmSave) {
+            setPins((prevPins) => [...prevPins, newPin]);
+
+            // Send to backend
+            fetch('http://your-backend-api.com/savePin', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                username: username || "Guest",
+                coordinates: newPin,
+              }),
+            })
+              .then((response) => response.json())
+              .then((data) => console.log("Pin saved:", data))
+              .catch((error) => console.error("Error saving pin:", error));
+          }
+        },
+      });
+
+      return null;
+    };
+
+    // Custom pin icon
+      const pinIcon = new L.Icon({
+        iconUrl: pin,
+        iconSize: [30, 40], // Adjust size as needed
+        iconAnchor: [15, 40],
+        popupAnchor: [0, -40],
+      });
+
 
   return (
     <div classname="home-container">
@@ -18,12 +79,57 @@ const Home = () => {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
         />
-
+        {pinMode && <MapClickHandler />} {/* Only enable pin mode when active */}
+        {pins.map((pin, index) => (
+                  <Marker key={index} position={[pin.lat, pin.lng]} icon={pinIcon}>
+                    <Popup>
+                      Coordinates: {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}
+                    </Popup>
+                  </Marker>
+        ))}
       </MapContainer>
-    
+
+      {/* Floating pin button */}
+            <button
+              className={`pin-button ${pinMode ? 'active' : ''}`}
+              onClick={() => setPinMode(!pinMode)}
+            >
+              <img src={pin} alt="Pin" width="24" height="24" />
+            </button>
+
       <p class="display-1 text-center pt-5">Welcome to JourneyPoint!</p>
 
       <Footer />
+      {/* Styles for the floating button */}
+            <style>
+              {`
+                .pin-button {
+                  position: fixed;
+                  bottom: 20px;
+                  left: 20px;
+                  background-color: ${pinMode ? '#154475' : '#007bff'};
+                  color: white;
+                  border: none;
+                  border-radius: 50%;
+                  width: 50px;
+                  height: 50px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  cursor: pointer;
+                  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                  transition: background-color 0.3s;
+                }
+
+                .pin-button:hover {
+                  background-color: ${pinMode ? '#0d2a47' : '#0056b3'};
+                }
+                .pin-button img {
+                            width: 24px;
+                            height: 30px;
+                }
+              `}
+            </style>
     </div>
   )
 }
