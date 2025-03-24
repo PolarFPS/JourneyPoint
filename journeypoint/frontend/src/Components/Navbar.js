@@ -72,6 +72,14 @@ const Navbar = () => {
                 <Link className="nav-link active" to="/profile">Profile</Link>
               </li>
             )}
+
+            {/* Profile link only visible when logged in */}
+            {isLoggedIn && (
+              <li className="nav-item">
+                <Link className="nav-link active" to="/review">Review</Link>
+              </li>
+            )}
+            
           </ul>
 
           {/* Dropdown only shows when logged in */}
