@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaf
 import Navbar from "./Navbar"
 import Footer from "./footer"
 import L from "leaflet";
-import pin from "../images/vacation2.jpg";
+import pin from "../images/pin.png";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -66,9 +66,18 @@ const Home = () => {
     popupAnchor: [0, -40],
   });
 
+  useEffect(() => {
+    fetch("https://jp-backend-kc80.onrender.com/api/pins")
+      .then((res) => res.json())
+      .then((data) => {
+        const validPins = data.filter(pin => pin.x !== 0 || pin.y !== 0);
+        setPins(validPins);
+      })
+      .catch((err) => console.error("Error fetching pins:", err));
+  }, []);
+
   return (
     <div className="home-container">
-      <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet"></link>
       <link rel="stylesheet" href="../App.css"></link>
       <Navbar />
 
@@ -78,13 +87,20 @@ const Home = () => {
             <MapContainer center={[43.7, -79.42]} zoom={10} id='map'>
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url='https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
-              {pinMode && <MapClickHandler />} {/* Only enable pin mode when active */}
-              {pins.map((pin, index) => (
-                <Marker key={index} position={[pin.lat, pin.lng]} icon={pinIcon}>
+              {pinMode && <MapClickHandler />}
+
+              {pins.map((pin) => (
+                <Marker key={pin.id} position={[pin.y, pin.x]} icon={pinIcon}>
                   <Popup>
-                    Coordinates: {pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}
+                    <strong>{pin.pin_name || "Unnamed Pin"}</strong>
+                    <br />
+                    {pin.description || "No description available"}
+                    <br />
+                    <em>By: {pin.username}</em>
+                    <br />
+                    <small>Category: {pin.category || "Unknown"}</small>
                   </Popup>
                 </Marker>
               ))}
@@ -100,8 +116,8 @@ const Home = () => {
               {/* First Section */}
               <h2 className='display-5'>Explore New Destinations</h2>
               <p>
-                Discover new places by exploring pins from travelers around the world. Get inspiration 
-                for your next adventure by seeing where others have been and reading their experiences. 
+                Discover new places by exploring pins from travelers around the world. Get inspiration
+                for your next adventure by seeing where others have been and reading their experiences.
                 Whether you're planning a trip or just dreaming of one, JourneyPoint helps you find your next destination!
               </p>
 
@@ -109,7 +125,7 @@ const Home = () => {
               <div className="row mt-5">
                 <h2 className='display-5'>Share Your Experiences</h2>
                 <p>
-                  Share your travel stories and experiences with the JourneyPoint community. Pin your favorite locations, add descriptions, and connect with fellow travelers who have visited the same spots. 
+                  Share your travel stories and experiences with the JourneyPoint community. Pin your favorite locations, add descriptions, and connect with fellow travelers who have visited the same spots.
                   Engage in real-time conversations and inspire others with your adventures!
                 </p>
               </div>
@@ -117,7 +133,7 @@ const Home = () => {
               <div className="row mt-5">
                 <h2 className='display-5'>Completely Free</h2>
                 <p>
-                  JourneyPoint is completely free and open source, with all features available to every user without any cost. We believe in making travel connections accessible to everyone, and we’re committed to keeping it that way. If you’d 
+                  JourneyPoint is completely free and open source, with all features available to every user without any cost. We believe in making travel connections accessible to everyone, and we’re committed to keeping it that way. If you’d
                   like to support the platform, we accept donations to help cover the costs of running and improving JourneyPoint.
                 </p>
               </div>
@@ -135,7 +151,7 @@ const Home = () => {
       </button>
 
       <Footer />
-      
+
       {/* Styles for the floating button */}
       <style>
         {`
