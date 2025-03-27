@@ -21,3 +21,8 @@
 .leaflet-control { z-index: 0 !important}
 .leaflet-pane { z-index: 0 !important}
 .leaflet-top, .leaflet-bottom {z-index: 0 !important}
+
+#map {
+    border: 5px solid black;
+    border-radius: 10px;
+}
