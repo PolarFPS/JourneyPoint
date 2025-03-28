@@ -1,74 +1,530 @@
-import React, {useState, useEffect} from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import Navbar from './Navbar';
 import Footer from './footer';
 import './ProfilePage.css';
 
 const ProfilePage = () => {
   const navigate = useNavigate();
-
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  // Check if the user is logged in
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const [userData, setUserData] = useState({
+    username: '',
+    bio: 'No bio yet',
+    profilePicture: '',
+    posts: [],
+    followers: 0,
+    following: 0,
+    postsCount: 0,
+  });
+  const [showNewPostModal, setShowNewPostModal] = useState(false);
+  const [showEditProfileModal, setShowEditProfileModal] = useState(false);
+  const [showPostDetailModal, setShowPostDetailModal] = useState(false);
+  const [selectedPost, setSelectedPost] = useState(null);
+  const [newPost, setNewPost] = useState({
+    image: null,
+    description: '',
+    tags: '',
+    public: false,
+    pin_id: null
+  });
+  const [editProfile, setEditProfile] = useState({
+    bio: '',
+    profile_picture: null
+  });
+  const [isUploading, setIsUploading] = useState(false);
+  const [pins, setPins] = useState([]);
+
+  // Default profile picture URL
+  const defaultProfilePic = 'https://journeypoint-bucket.s3.us-east-2.amazonaws.com/uploads/default_profile_pic.jpg';
+
+  // Check login status and fetch data
   useEffect(() => {
-    const loginStatus = localStorage.getItem('login'); // You can also use token or other flags
-    if (loginStatus !== 'true') {
-      navigate('/login'); // Redirect to login page if not logged in
+    const storedUsername = localStorage.getItem('username');
+    const loginStatus = localStorage.getItem('login');
+
+    if (loginStatus === 'true' && storedUsername) {
+      setIsLoggedIn(true);
+      setUserData(prev => ({
+        ...prev,
+        username: storedUsername,
+        bio: 'No bio yet',
+        profilePicture: defaultProfilePic
+      }));
+      fetchUserData(storedUsername);
+      fetchUserPosts(storedUsername);
+      fetchUserPins(storedUsername);
     } else {
-      setIsLoggedIn(true); // Set logged-in status to true
+      navigate('/login');
     }
   }, [navigate]);
 
-  const handleEditProfile = () => {
-      navigate('/editprofile');
-    };
-
-  // Example user data
-  const user = {
-    username: '@Traveler123',
-    bio: 'Traveler. Explorer. Adventure seeker.',
-    profilePicture: 'profile.jpg',
-    posts: ['post0.jpg', 'post1.jpg', 'post2.jpg', 'post3.jpg', 'post4.jpg', 'post5.jpg', 'post6.jpg', 'post4.jpg', 'post5.jpg', 'post6.jpg',] // Array of post image URLs
+  // Handle post click
+  const handlePostClick = (post) => {
+    setSelectedPost(post);
+    setShowPostDetailModal(true);
   };
 
-  const [visiblePosts, setVisiblePosts] = useState(9); // Show first 9 posts
+  // Fetch user profile data
+  const fetchUserData = async (username) => {
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/users?username=${username}`);
+      const data = await response.json();
+      if (data.length > 0) {
+        const user = data[0];
+        setUserData({
+          username: user.username,
+          bio: user.bio || 'No bio yet',
+          profilePicture: user.profile_picture || defaultProfilePic,
+          posts: [],
+          followers: user.followers || 0,
+          following: user.following || 0,
+          postsCount: 0
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    }
+  };
 
-  const showMorePosts = () => {
-    setVisiblePosts((prev) => prev + 9); // Load 9 more on each click
+  // Fetch user posts
+  const fetchUserPosts = async (username) => {
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts?username=${username}`);
+      const data = await response.json();
+      setUserData(prev => ({
+        ...prev,
+        posts: Array.isArray(data) ? data : [],
+        postsCount: Array.isArray(data) ? data.length : 0
+      }));
+    } catch (error) {
+      console.error('Error fetching user posts:', error);
+    }
+  };
+
+  // Fetch user pins
+  const fetchUserPins = async (username) => {
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/pins?username=${username}`);
+      const data = await response.json();
+      setPins(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error('Error fetching pins:', error);
+    }
+  };
+
+  // Upload image and return URL
+  const uploadImage = async (file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('https://jp-backend-kc80.onrender.com/upload/', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      return data.image_url;
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      return null;
+    }
+  };
+
+  // Handle new post submission
+  const handleNewPostSubmit = async (e) => {
+    e.preventDefault();
+    if (!newPost.image || !userData.username) return;
+
+    setIsUploading(true);
+    try {
+      const imageUrl = await uploadImage(newPost.image);
+      if (!imageUrl) throw new Error('Image upload failed');
+
+      const postData = {
+        username: userData.username,
+        image_url: imageUrl,
+        description: newPost.description,
+        tags: newPost.tags,
+        public: newPost.public
+      };
+
+      if (newPost.pin_id) {
+        postData.pin_id = newPost.pin_id;
+      }
+
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts?username=${userData.username}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(postData),
+      });
+
+      if (!response.ok) throw new Error('Post creation failed');
+
+      await fetchUserPosts(userData.username);
+      setShowNewPostModal(false);
+      setNewPost({
+        image: null,
+        description: '',
+        tags: '',
+        public: false,
+        pin_id: null
+      });
+    } catch (error) {
+      console.error('Error creating post:', error);
+      alert('Failed to create post. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Handle input changes
+  const handleInputChange = (e) => {
+    const { name, value, type, checked, files } = e.target;
+    setNewPost(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : (type === 'file' ? files[0] : value)
+    }));
+  };
+
+  // Handle edit profile changes
+  const handleEditProfileChange = (e) => {
+    const { name, value, files } = e.target;
+    setEditProfile(prev => ({
+      ...prev,
+      [name]: name === 'profile_picture' ? files[0] : value
+    }));
+  };
+
+  // Handle edit profile submission
+  const handleEditProfileSubmit = async (e) => {
+    e.preventDefault();
+    if (!userData.username) return;
+
+    setIsUploading(true);
+    try {
+      let profilePicUrl = userData.profilePicture === defaultProfilePic ? '' : userData.profilePicture;
+
+      if (editProfile.profile_picture) {
+        profilePicUrl = await uploadImage(editProfile.profile_picture);
+        if (!profilePicUrl) throw new Error('Profile picture upload failed');
+      }
+
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userupdate/${userData.username}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          bio: editProfile.bio,
+          profile_picture: profilePicUrl || undefined
+        }),
+      });
+
+      if (!response.ok) throw new Error('Profile update failed');
+
+      await fetchUserData(userData.username);
+      setShowEditProfileModal(false);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      alert('Failed to update profile. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // Open edit profile modal with current data
+  const openEditProfileModal = () => {
+    setEditProfile({
+      bio: userData.bio,
+      profile_picture: null
+    });
+    setShowEditProfileModal(true);
   };
 
   return (
     <div>
       <Navbar />
       <div className="profile-container">
+        {/* Profile Header Section */}
         <div className="profile-header">
-          <img
-            src={user.profilePicture}
-            alt="Profile"
-            className="profile-picture"
-          />
-          <div className="username">{user.username}</div>
-          <div className="bio">{user.bio}</div>
-          <button className="edit-profile-btn" onClick={handleEditProfile}>
-               Edit Profile
-          </button>
+          <div className="profile-pic-container" style={{ visibility: isImageLoaded ? 'visible' : 'hidden' }}>
+            <img
+              src={userData.profilePicture || defaultProfilePic}
+              alt="Profile"
+              className="profile-picture"
+              onLoad={() => setIsImageLoaded(true)}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = defaultProfilePic;
+                setIsImageLoaded(true);
+              }}
+            />
+          </div>
+          <div className="profile-info">
+            <div className="username">{userData.username}</div>
+            <div className="stats">
+              <span><strong>{userData.postsCount}</strong> posts</span>
+              <span><strong>{userData.followers}</strong> followers</span>
+              <span><strong>{userData.following}</strong> following</span>
+            </div>
+            <div className="bio">{userData.bio}</div>
+            <div className="profile-buttons">
+              <button className="edit-profile-btn" onClick={openEditProfileModal}>Edit Profile</button>
+              <button className="new-post-btn" onClick={() => setShowNewPostModal(true)}>New Post</button>
+            </div>
+          </div>
         </div>
 
-        {user.posts.length ? (
+        {/* Posts Grid Section */}
+        {userData.posts.length > 0 ? (
           <div className="posts-grid">
-            {user.posts.slice(0, visiblePosts).map((post, index) => (
-              <img key={index} src={post} alt={`Post ${index + 1}`} className="post" />
+            {userData.posts.map((post, index) => (
+              <div key={index} className="post-item" onClick={() => handlePostClick(post)}>
+                <img src={post.image_url} alt={`Post ${index}`} />
+                <div className="post-overlay">
+                  <span className="post-likes">❤️ {post.likes || 0}</span>
+                  <span className="post-comments">💬 {post.comments || 0}</span>
+                </div>
+              </div>
             ))}
           </div>
         ) : (
-          <div className="no-posts">No posts yet.</div>
+          <div className="no-posts">
+            <h3>Share Photos</h3>
+            <p>When you share photos, they will appear on your profile.</p>
+            <button onClick={() => setShowNewPostModal(true)}>
+              Share your first photo
+            </button>
+          </div>
         )}
-
-        {visiblePosts < user.posts.length && (
-          <button className="show-more-btn" onClick={showMorePosts}>
-              Show More
-           </button>
-         )}
       </div>
+
+      {/* Post Detail Modal */}
+      {showPostDetailModal && selectedPost && (
+        <div className="popup-overlay" onClick={() => setShowPostDetailModal(false)}>
+          <motion.div
+            className="popup-content post-detail-modal"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="post-detail-container">
+              <div className="post-image-container">
+                <img
+                  src={selectedPost.image_url}
+                  alt="Post"
+                  className="post-detail-image"
+                />
+              </div>
+              <div className="post-details">
+                <div className="post-user-info">
+                  <img
+                    src={userData.profilePicture || defaultProfilePic}
+                    alt="Profile"
+                    className="post-user-avatar"
+                  />
+                  <span className="post-username">{userData.username}</span>
+                </div>
+                <div className="post-description">
+                  <p>{selectedPost.description}</p>
+                </div>
+                <div className="post-tags">
+                  <strong>Tags:</strong> {selectedPost.tags || 'No tags'}
+                </div>
+                {selectedPost.pin_id && (
+                  <div className="post-pin-info">
+                    <strong>Location:</strong>
+                    {pins.find(pin => pin.id === selectedPost.pin_id)?.pin_name || 'Unknown location'}
+                  </div>
+                )}
+                <div className="post-stats">
+                  <span>❤️ {selectedPost.likes || 0} likes</span>
+                  <span>💬 {selectedPost.comments || 0} comments</span>
+                </div>
+                <div className="post-date">
+                  Posted on: {new Date(selectedPost.created_at).toLocaleDateString()}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* New Post Modal */}
+      {showNewPostModal && (
+        <div className="popup-overlay" onClick={() => !isUploading && setShowNewPostModal(false)}>
+          <motion.div
+            className="popup-content with-image-preview"
+            initial={{ y: -50, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -50, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="image-preview-container">
+              {newPost.image ? (
+                <img
+                  src={URL.createObjectURL(newPost.image)}
+                  alt="Preview"
+                  className="preview-image"
+                />
+              ) : (
+                <div className="image-upload-prompt">
+                  <p>Image preview will appear here</p>
+                </div>
+              )}
+            </div>
+            <div className="form-container">
+              <h2>Create Post</h2>
+              <form onSubmit={handleNewPostSubmit}>
+                <div className="form-group">
+                  <label>Upload Image</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    name="image"
+                    onChange={handleInputChange}
+                    required
+                    disabled={isUploading}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Description</label>
+                  <textarea
+                    name="description"
+                    value={newPost.description}
+                    onChange={handleInputChange}
+                    disabled={isUploading}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Tags (comma separated)</label>
+                  <input
+                    type="text"
+                    name="tags"
+                    value={newPost.tags}
+                    onChange={handleInputChange}
+                    disabled={isUploading}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Associate with Pin (optional)</label>
+                  <select
+                    name="pin_id"
+                    value={newPost.pin_id || ''}
+                    onChange={handleInputChange}
+                    disabled={isUploading}
+                  >
+                    <option value="">No pin selected</option>
+                    {pins.map((pin) => (
+                      <option key={pin.id} value={pin.id}>
+                        {pin.pin_name} ({pin.x.toFixed(2)}, {pin.y.toFixed(2)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group checkbox">
+                  <label>
+                    <input
+                      type="checkbox"
+                      name="public"
+                      checked={newPost.public}
+                      onChange={handleInputChange}
+                      disabled={isUploading}
+                    />
+                    Public Post
+                  </label>
+                </div>
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    onClick={() => !isUploading && setShowNewPostModal(false)}
+                    disabled={isUploading}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={isUploading}>
+                    {isUploading ? 'Posting...' : 'Post'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Edit Profile Modal */}
+      {showEditProfileModal && (
+        <div className="popup-overlay" onClick={() => !isUploading && setShowEditProfileModal(false)}>
+          <motion.div
+            className="popup-content with-image-preview"
+            initial={{ y: -50, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -50, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="image-preview-container">
+              {editProfile.profile_picture ? (
+                <img
+                  src={URL.createObjectURL(editProfile.profile_picture)}
+                  alt="Preview"
+                  className="preview-image"
+                />
+              ) : (
+                <img
+                  src={userData.profilePicture || defaultProfilePic}
+                  alt="Current Profile"
+                  className="current-profile-pic"
+                />
+              )}
+            </div>
+            <div className="form-container">
+              <h2>Edit Profile</h2>
+              <form onSubmit={handleEditProfileSubmit}>
+                <div className="form-group">
+                  <label>Profile Picture</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    name="profile_picture"
+                    onChange={handleEditProfileChange}
+                    disabled={isUploading}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Bio</label>
+                  <textarea
+                    name="bio"
+                    value={editProfile.bio}
+                    onChange={handleEditProfileChange}
+                    disabled={isUploading}
+                  />
+                </div>
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    onClick={() => !isUploading && setShowEditProfileModal(false)}
+                    disabled={isUploading}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={isUploading}>
+                    {isUploading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
       <Footer />
     </div>
   );
