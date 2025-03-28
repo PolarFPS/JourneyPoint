@@ -10,10 +10,12 @@ export default function Chatbox() {
   });
 
   function onMessageWasSent(message) {
+    console.log(localStorage.getItem("username"));
+    if (localStorage.getItem("username") == null) return;
     let temp = JSON.parse(JSON.stringify(message));
     temp.author = localStorage.getItem("username");
     try {
-    const response = fetch("https://jp-backend-kc80.onrender.com/message", {
+    const response = fetch("https://jp-backend-kc80.onrender.com/api/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -69,17 +71,47 @@ export default function Chatbox() {
     }
   }
 
-  function onClick() {
-    setState(state => ({
-      ...state,
-      isOpen: !state.isOpen,
-      newMessagesCount: 0
-    }));
-  }
+  // function onClick() {
+  //   fetch('https://jp-backend-kc80.onrender.com/api/messages', {
+  //     // mode: 'no-cors',
+  //     method: 'GET',
+  //     headers: {
+  //       Accept: 'application/json',
+  //     },
+  //   },
+  //   ).then(response => {
+  //     if (response.ok) {
+  //       response.json().then(json => {
+  //         const username = localStorage.getItem("username");
+  //         json.forEach(element => {
+  //             if (element.author == username)
+  //             {
+  //                 element.author = "me";
+  //             }
+  //             else
+  //             {
+  //                 console.log(element.author + ": " + element.data.text);
+  //                 element.data.text = element.author + ": " + element.data.text;
+  //                 element.author = "them";
+  //             }
+  //         });
+  //         const newMessagesCount = state.isOpen ? state.newMessagesCount : json.length - state.newMessagesCount;
+  //         if (json.length - localStorage.getItem("previousamount") == 0 && localStorage.getItem("previousamount") != null) return;
+  //         localStorage.setItem("previousamount", json.length);
+  //           setState(state => ({
+  //               ...state,
+  //               newMessagesCount: newMessagesCount,
+  //               messageList: json
+  //             }));
+  //         // sendMessage(json.data.text);
+  //       });
+  //     }
+  //   });
+  // }
 
   useEffect(() => {
     const interval = setInterval(() => {
-        fetch('https://jp-backend-kc80.onrender.com/message', {
+        fetch('https://jp-backend-kc80.onrender.com/api/messages', {
             // mode: 'no-cors',
             method: 'GET',
             headers: {
@@ -97,15 +129,20 @@ export default function Chatbox() {
                     }
                     else
                     {
+                        console.log(element.author + ": " + element.data.text);
+                        element.data.text = element.author + ": " + element.data.text;
                         element.author = "them";
                     }
                 });
                 const newMessagesCount = state.isOpen ? state.newMessagesCount : json.length - state.newMessagesCount;
-                setState(state => ({
-                    ...state,
-                    newMessagesCount: newMessagesCount,
-                    messageList: json
-                  }));
+                console.log(state.newMessagesCount);
+                if (json.length - localStorage.getItem("previousamount") == 0 && localStorage.getItem("previousamount") != null) return;
+                localStorage.setItem("previousamount", json.length);
+                  setState(state => ({
+                      ...state,
+                      newMessagesCount: newMessagesCount,
+                      messageList: json
+                    }));
                 // sendMessage(json.data.text);
               });
             }
@@ -121,7 +158,7 @@ export default function Chatbox() {
       <Launcher
         agentProfile={{
           teamName: 'Journeypoint Chat',
-          imageUrl: "../../images/JourneyPoint.png"
+          imageUrl: "https://i.postimg.cc/ncS81KRC/Journey-Point.png"
         }}
         onMessageWasSent={onMessageWasSent}
         // onFilesSelected={onFilesSelected}
@@ -130,10 +167,10 @@ export default function Chatbox() {
         // onClick={onClick}
         // isOpen={state.isOpen}
         showEmoji
-        fileUpload={state.fileUpload}
-        pinMessage={{
-          imageUrl: '../../images/JourneyPoint.png',
-        }}
+        // fileUpload={state.fileUpload}
+        // pinMessage={{
+        //   imageUrl: '../../images/JourneyPoint.png',
+        // }}
       />
     </div>
   );

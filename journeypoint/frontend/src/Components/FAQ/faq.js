@@ -1,5 +1,5 @@
 import React from "react";
-import { MDBAccordion, MDBAccordionItem, MDBContainer } from "mdb-react-ui-kit";
+import { MDBAccordion, MDBAccordionItem, MDBContainer, MDBTypography} from "mdb-react-ui-kit";
 
 import Navbar from "../Navbar"
 
@@ -7,6 +7,15 @@ export default function App() {
   return (
     <div>
     <Navbar />
+    <MDBTypography
+          tag="h3"
+          className="text-center mb-4 pt-4 text-primary fw-bold"
+        >
+          FAQ
+    </MDBTypography>
+    <p className="text-center mb-5">
+          Find the answers for the most frequently asked questions below
+        </p>
     <MDBContainer className="mt-5" style={{maxWidth: '1000px'}}>
       <MDBAccordion alwaysOpen initialActive={1}>
         <MDBAccordionItem collapseId={1} headerTitle="What is this travel blog media platform about?">
