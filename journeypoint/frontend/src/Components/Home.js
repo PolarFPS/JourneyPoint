@@ -114,28 +114,25 @@ const Home = () => {
 
             <div className="row mt-5">
               {/* First Section */}
-              <h2 className='display-5'>Explore New Destinations</h2>
-              <p>
-                Discover new places by exploring pins from travelers around the world. Get inspiration
-                for your next adventure by seeing where others have been and reading their experiences.
-                Whether you're planning a trip or just dreaming of one, JourneyPoint helps you find your next destination!
-              </p>
+              <h2 className='display-5'>
+                {username ? "Ready for your next trip?" : "Explore New Destinations"}
+              </h2>
+              {username ? "" : "Discover new places by exploring pins from travelers around the world. Get inspiration for your next adventure by seeing where others have been and reading their experiences. Whether you're planning a trip or just dreaming of one, JourneyPoint helps you find your next destination!"}
 
               {/* Second Section */}
               <div className="row mt-5">
-                <h2 className='display-5'>Share Your Experiences</h2>
-                <p>
-                  Share your travel stories and experiences with the JourneyPoint community. Pin your favorite locations, add descriptions, and connect with fellow travelers who have visited the same spots.
-                  Engage in real-time conversations and inspire others with your adventures!
-                </p>
+                <h2 className='display-5'>
+                  {username ? "" : "Share Your Experiences"}
+                </h2>
+                {username ? "" : "Share your travel stories and experiences with the JourneyPoint community. Pin your favorite locations, add descriptions, and connect with fellow travelers who have visited the same spots. Engage in real-time conversations and inspire others with your adventures!"}
               </div>
 
               <div className="row mt-5">
-                <h2 className='display-5'>Completely Free</h2>
-                <p>
-                  JourneyPoint is completely free and open source, with all features available to every user without any cost. We believe in making travel connections accessible to everyone, and we’re committed to keeping it that way. If you’d
-                  like to support the platform, we accept donations to help cover the costs of running and improving JourneyPoint.
-                </p>
+                <h2 className='display-5'>
+                  {username ? "" : "Completely Free"}
+
+                </h2>
+                {username ? "" : ""}
               </div>
             </div>
           </div>
@@ -150,8 +147,6 @@ const Home = () => {
         <img src={pin} alt="Pin" width="24" height="24" />
       </button>
 
-      <Footer />
-
       {/* Styles for the floating button */}
       <style>
         {`
@@ -161,8 +156,8 @@ const Home = () => {
 
           .pin-button {
             position: absolute;
-            bottom: -65px;
-            left: 40px;
+            bottom: 50px;
+            left: 45px;
             background-color: ${pinMode ? '#154475' : '#007bff'};
             color: white;
             border: none;
