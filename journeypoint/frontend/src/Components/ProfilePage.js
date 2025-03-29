@@ -69,19 +69,17 @@ const ProfilePage = () => {
   // Fetch user profile data
   const fetchUserData = async (username) => {
     try {
-      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/users?username=${username}`);
-      const data = await response.json();
-      if (data.length > 0) {
-        const user = data[0];
-        setUserData({
-          username: user.username,
-          bio: user.bio || 'No bio yet',
-          profilePicture: user.profile_picture || defaultProfilePic,
-          posts: [],
-          followers: user.followers || 0,
-          following: user.following || 0,
-          postsCount: 0
-        });
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/getuser?username=${username}`);
+      const user = await response.json();
+      if (user.length > 0) {
+        setUserData(prev => ({
+          ...prev,
+          username: user[0].username,
+          bio: user[0].bio || 'No bio yet',
+          profilePicture: user[0].profile_picture,
+          followers: user[0].followers || 0,
+          following: user[0].following || 0,
+        }));
       }
     } catch (error) {
       console.error('Error fetching user data:', error);
@@ -204,33 +202,35 @@ const ProfilePage = () => {
     e.preventDefault();
     if (!userData.username) return;
 
-    setIsUploading(true);
+    //setIsUploading(true);
     try {
-      let profilePicUrl = userData.profilePicture === defaultProfilePic ? '' : userData.profilePicture;
+      //let profilePicUrl = userData.profilePicture === defaultProfilePic ? '' : userData.profilePicture;
 
+      //if (editProfile.profile_picture) {
+        //profilePicUrl = await uploadImage(editProfile.profile_picture);
+        //if (!profilePicUrl) throw new Error('Profile picture upload failed');
+      //}
+      const formData = new FormData();
+
+      if (editProfile.bio) {
+         formData.append("bio", editProfile.bio); // profile_picture should be a File object
+      }
       if (editProfile.profile_picture) {
-        profilePicUrl = await uploadImage(editProfile.profile_picture);
-        if (!profilePicUrl) throw new Error('Profile picture upload failed');
+          formData.append("profile_picture", editProfile.profile_picture); // profile_picture should be a File object
       }
 
       const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userupdate/${userData.username}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          bio: editProfile.bio,
-          profile_picture: profilePicUrl || undefined
-        }),
+        body: formData,
       });
 
-      if (!response.ok) throw new Error('Profile update failed');
+      if (!response.ok) throw new Error('Profile update failed' + response.status);
 
       await fetchUserData(userData.username);
       setShowEditProfileModal(false);
     } catch (error) {
       console.error('Error updating profile:', error);
-      alert('Failed to update profile. Please try again.');
+      alert('Failed to update profile. Please try again.' + error);
     } finally {
       setIsUploading(false);
     }
