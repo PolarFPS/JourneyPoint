@@ -470,3 +470,17 @@
   cursor: default;
   opacity: 1;
 }
+
+.go-to-pin-btn {
+  margin-left: 10px;
+  padding: 5px 10px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.go-to-pin-btn:hover {
+  background-color: #0056b3;
+}
