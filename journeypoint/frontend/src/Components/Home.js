@@ -33,7 +33,14 @@ const Home = () => {
       setIsLoggedIn(true);
       fetchPins();
     }
+    else {
+      fetchPins();
+    }
+
+    
   }, []);
+
+  
 
   // Fetch pins from server
   const fetchPins = (username) => {
@@ -192,7 +199,7 @@ const Home = () => {
                 <h2 className='display-5'>
                   {username ? "" : "Completely Free"}
                 </h2>
-                {username ? "" : ""}
+                {username ? "" : "JourneyPoint is completely free to use, with no hidden fees or subscriptions. We believe that travelers should have the freedom to share their favorite locations and experiences with the world without worrying about any limitations, restrictions, or costs. Whether you're marking your personal highlights or inspiring others, JourneyPoint makes it easy for you to connect with a global community of explorers."}
               </div>
             </div>
           </div>

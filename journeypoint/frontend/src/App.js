@@ -11,6 +11,7 @@ import FAQ from "./Components/FAQ/faq";
 import Visit from "./Components/Visit"
 import Explore from "./Components/Explore"
 import UserProfile from "./Components/UserProfile"
+import Rating from "./Components/Rating"
 
 import { MapContainer, TileLayer} from "react-leaflet"
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ function App() {
           <Route path="/FAQ" element={<FAQ />} />
           <Route path="/explore" element={<Explore />} />
           <Route path="/profile/:username" element={<UserProfile />} />
+          <Route path="/review" element={<Rating />} />
         </Routes>
         <Chatbox/>
       </div>
