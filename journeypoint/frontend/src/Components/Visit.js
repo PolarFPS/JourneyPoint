@@ -1,43 +1,231 @@
 import React, { useState, useRef, useEffect } from "react";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";  // Import Leaflet
-
-import Navbar from "./Navbar"
+import L from "leaflet";
+import pinIconImage from "../images/pin.png";
+import Navbar from "./Navbar";
+import { useLocation, useNavigate } from 'react-router-dom';
 
 // Utility function to introduce a delay
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const Pin = () => {
-    const [address, setAddress] = useState(""); // Store address input
-    const [suggestions, setSuggestions] = useState([]); // Store suggestions
-    const [selectedLocation, setSelectedLocation] = useState(null); // Store selected location coordinates
-    const [fullAddress, setFullAddress] = useState(""); // Store full address in format "address, city, postal code, country"
+    // Address search state
+    const [address, setAddress] = useState("");
+    const [suggestions, setSuggestions] = useState([]);
+    const [selectedLocation, setSelectedLocation] = useState(null);
+    const [fullAddress, setFullAddress] = useState("");
 
-    const mapRef = useRef(null); // Reference to the map div
-    const mapInstance = useRef(null); // Reference to the map instance
+    // Pin state
+    const [pins, setPins] = useState([]);
+    const [username, setUsername] = useState('');
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const [pinMode, setPinMode] = useState(false);
+    const [showPinForm, setShowPinForm] = useState(false);
+    const [currentPinLocation, setCurrentPinLocation] = useState(null);
+    const [pinDetails, setPinDetails] = useState({
+        pin_name: '',
+        description: '',
+        category: '',
+        public: false,
+        x: 0,
+        y: 0
+    });
 
-    // Initialize map when component mounts
+    const mapRef = useRef(null);
+    const mapInstance = useRef(null);
+    const markersRef = useRef([]);
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    // Custom pin icon
+    const pinIcon = new L.Icon({
+        iconUrl: pinIconImage,
+        iconSize: [24, 40],
+        iconAnchor: [15, 40],
+        popupAnchor: [0, -40],
+    });
+
+
+    // Initialize map and fetch user data
     useEffect(() => {
+        // Check login status
+        const storedUsername = localStorage.getItem('username');
+        const storedLoginStatus = localStorage.getItem('login');
+
+        if (storedUsername && storedLoginStatus === 'true') {
+            setUsername(storedUsername);
+            setIsLoggedIn(true);
+            fetchPins();
+        }
+
+        // Initialize map
         if (!mapInstance.current) {
+            const initialCenter = location.state?.pinLocation || [43.7, -79.42];
+            const initialZoom = location.state?.pinLocation ? 14 : 10;
+
             const map = L.map(mapRef.current, {
-                center: [43.7, -79.42],  // Default center (Toronto)
-                zoom: 10,  // Default zoom level
+                center: initialCenter,
+                zoom: initialZoom,
             });
 
             L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
                 attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> contributors",
             }).addTo(map);
 
-            mapInstance.current = map; // Store map instance for future use
+            mapInstance.current = map;
         }
-    }, []); // Empty dependency array to run only once on mount
 
-    // Handle input change
-    const handleInputChange = async (e) => {
+        // Cleanup markers on unmount
+        return () => {
+            markersRef.current.forEach(marker => {
+                if (marker && mapInstance.current) {
+                    mapInstance.current.removeLayer(marker);
+                }
+            });
+        };
+    }, []);
+
+     // Handle incoming pin location from state
+        useEffect(() => {
+            if (location.state?.pinLocation && mapInstance.current) {
+                const { lat, lng } = location.state.pinLocation;
+                mapInstance.current.flyTo([lat, lng], 14);
+
+                // Clear the state after handling it to prevent re-centering
+                navigate('/visit', { replace: true, state: {} });
+            }
+        }, [location.state, navigate]);
+
+    // Handle map click for pin placement
+    useEffect(() => {
+        if (!mapInstance.current) return;
+
+        const handleMapClick = (e) => {
+            if (pinMode) {
+                const { lat, lng } = e.latlng;
+                setCurrentPinLocation({ lat, lng });
+                setPinDetails(prev => ({
+                    ...prev,
+                    x: lng,
+                    y: lat
+                }));
+                setShowPinForm(true);
+            }
+        };
+
+        // Add click event listener
+        mapInstance.current.on('click', handleMapClick);
+
+        // Cleanup
+        return () => {
+            if (mapInstance.current) {
+                mapInstance.current.off('click', handleMapClick);
+            }
+        };
+    }, [pinMode]);
+
+    // Update pins on the map when pins state changes
+    useEffect(() => {
+        if (!mapInstance.current) return;
+
+        // Clear existing markers
+        markersRef.current.forEach(marker => {
+            if (marker) {
+                mapInstance.current.removeLayer(marker);
+            }
+        });
+        markersRef.current = [];
+
+        // Add new markers
+        pins.forEach((pin) => {
+            const marker = L.marker([pin.y, pin.x], { icon: pinIcon })
+                .addTo(mapInstance.current)
+                .bindPopup(`
+                    <strong>${pin.pin_name || "Unnamed Pin"}</strong>
+                    <br />
+                    ${pin.description || "No description available"}
+                    <br />
+                    <em>By: ${pin.username}</em>
+                    <br />
+                    <small>Category: ${pin.category || "Unknown"}</small>
+                    ${pin.public ? '<div><small>Status: Public</small></div>' : ''}
+                `);
+            markersRef.current.push(marker);
+        });
+    }, [pins]);
+
+    // Fetch pins from server
+    const fetchPins = () => {
+        fetch(`https://jp-backend-kc80.onrender.com/api/pins`)
+            .then(response => response.json())
+            .then(data => {
+                setPins(data);
+            })
+            .catch(error => console.error("Error fetching pins:", error));
+    };
+
+    // Handle form input changes
+    const handleInputChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setPinDetails(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value
+        }));
+    };
+
+    // Function to save pin with details
+    const savePinWithDetails = () => {
+        if (!currentPinLocation || !username) return;
+
+        const newPin = {
+            ...pinDetails,
+            username: username,
+            x: currentPinLocation.lng,
+            y: currentPinLocation.lat
+        };
+
+        // Send to backend
+        fetch(`https://jp-backend-kc80.onrender.com/api/pins?username=${username}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                pin_name: pinDetails.pin_name,
+                username: username,
+                x: currentPinLocation.lng,
+                y: currentPinLocation.lat,
+                description: pinDetails.description,
+                category: pinDetails.category,
+                public: pinDetails.public
+            }),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                console.log("Pin saved:", data);
+                setPins((prevPins) => [...prevPins, newPin]);
+                setShowPinForm(false);
+                setPinDetails({
+                    pin_name: '',
+                    description: '',
+                    category: '',
+                    public: false,
+                    x: 0,
+                    y: 0
+                });
+                fetchPins();
+            })
+            .catch((error) => {
+                console.error("Error saving pin:", error);
+                alert("Failed to save pin. Please try again.");
+            });
+    };
+
+    // Handle input change for address search
+    const handleInputChangeAddress = async (e) => {
         const value = e.target.value;
         setAddress(value);
 
-        // Only call the API if the input has 3 or more characters
         if (value.length >= 1) {
             try {
                 await delay(2000);
@@ -45,44 +233,39 @@ const Pin = () => {
                     `https://photon.komoot.io/api/?q=${value}&limit=5`
                 );
                 const data = await response.json();
-
-                // Set the suggestions from Photon API
-                setSuggestions(data.features); // Photon API uses 'features' as the property name
+                setSuggestions(data.features);
             } catch (error) {
                 console.error("Error fetching data from Photon:", error);
             }
         } else {
-            setSuggestions([]); // Clear suggestions if the input is less than 1 character
+            setSuggestions([]);
         }
     };
 
     // Handle the user selecting a suggestion
     const handleSuggestionClick = (suggestion) => {
-        // Correctly extract lat and lon from the coordinates array
         const [lon, lat] = suggestion.geometry.coordinates;
-
         setSelectedLocation({ lat, lon });
         setSuggestions([]);
 
-        // Format full address and set it in the input field
         const addressString = [
             suggestion.properties.name,
             suggestion.properties.city,
             suggestion.properties.postcode,
             suggestion.properties.country,
         ]
-            .filter((part) => part) // Remove undefined or null values
+            .filter((part) => part)
             .join(", ");
 
-        setFullAddress(addressString); // Set the full address
-        setAddress(addressString); // Update the input field with the full address
+        setFullAddress(addressString);
+        setAddress(addressString);
     };
 
     // Handle the user clicking the "Visit" button
     const handleVisitClick = () => {
         if (selectedLocation && mapInstance.current) {
             const map = mapInstance.current;
-            map.flyTo([selectedLocation.lat, selectedLocation.lon], 14); // Fly to the selected location with zoom level 14
+            map.flyTo([selectedLocation.lat, selectedLocation.lon], 14);
         }
     };
 
@@ -95,7 +278,35 @@ const Pin = () => {
                         <div
                             id="mapRef"
                             ref={mapRef}
+                            style={{ height: "100%", width: "100%" }}
                         ></div>
+
+                        {/* Floating pin button */}
+                        <button
+                            className={`pin-button ${pinMode ? 'active' : ''}`}
+                            onClick={() => setPinMode(!pinMode)}
+                            disabled={!isLoggedIn}
+                            title={!isLoggedIn ? "Please log in to add pins" : ""}
+                            style={{
+                                position: 'absolute',
+                                bottom: '20px',
+                                left: '20px',
+                                zIndex: 1000,
+                                backgroundColor: pinMode ? '#154475' : '#007bff',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '50%',
+                                width: '50px',
+                                height: '50px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+                            }}
+                        >
+                            <img src={pinIconImage} alt="Pin" width="20" height="35" />
+                        </button>
                     </div>
                     <div className="col-5 pt-3">
                         <form className="row g-3">
@@ -109,33 +320,31 @@ const Pin = () => {
                                     id="inputAddress"
                                     placeholder="Toronto, Ontario, Canada"
                                     value={address}
-                                    onChange={handleInputChange} // Handles input change and API call
+                                    onChange={handleInputChangeAddress}
                                 />
 
-                                {/* Show Suggestions */}
                                 {suggestions.length > 0 && address.trim().length >= 1 && (
                                     <ul
                                         className="list-group mt-2"
                                         style={{ maxHeight: "200px", overflowY: "auto" }}
                                     >
                                         {suggestions.map((suggestion, index) => {
-                                            // Format the suggestion address as "address, city, postal code, country"
                                             const formattedAddress = [
-                                                suggestion.properties.name, // Address
-                                                suggestion.properties.city, // City
-                                                suggestion.properties.postcode, // Postal code
-                                                suggestion.properties.country, // Country
+                                                suggestion.properties.name,
+                                                suggestion.properties.city,
+                                                suggestion.properties.postcode,
+                                                suggestion.properties.country,
                                             ]
-                                                .filter((part) => part) // Remove undefined or null values
-                                                .join(", "); // Join them with a comma and space
+                                                .filter((part) => part)
+                                                .join(", ");
 
                                             return (
                                                 <li
                                                     key={index}
                                                     className="list-group-item list-group-item-action"
-                                                    onClick={() => handleSuggestionClick(suggestion)} // Handle suggestion click
+                                                    onClick={() => handleSuggestionClick(suggestion)}
                                                 >
-                                                    {formattedAddress} {/* Display the formatted address */}
+                                                    {formattedAddress}
                                                 </li>
                                             );
                                         })}
@@ -147,7 +356,7 @@ const Pin = () => {
                                 <button
                                     type="button"
                                     className="btn btn-primary"
-                                    onClick={handleVisitClick} // Handles the "Visit" button click
+                                    onClick={handleVisitClick}
                                 >
                                     Visit
                                 </button>
@@ -156,6 +365,134 @@ const Pin = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Pin Details Form Modal */}
+            {showPinForm && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0,0,0,0.5)',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    zIndex: 2000
+                }}>
+                    <div style={{
+                        backgroundColor: 'white',
+                        padding: '20px',
+                        borderRadius: '8px',
+                        width: '400px',
+                        maxWidth: '90%'
+                    }}>
+                        <h3>Add Pin Details</h3>
+                        <div style={{ marginBottom: '15px' }}>
+                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                                Pin Name:
+                            </label>
+                            <input
+                                type="text"
+                                name="pin_name"
+                                value={pinDetails.pin_name}
+                                onChange={handleInputChange}
+                                required
+                                style={{
+                                    width: '100%',
+                                    padding: '8px',
+                                    border: '1px solid #ddd',
+                                    borderRadius: '4px'
+                                }}
+                            />
+                        </div>
+                        <div style={{ marginBottom: '15px' }}>
+                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                                Description:
+                            </label>
+                            <textarea
+                                name="description"
+                                value={pinDetails.description}
+                                onChange={handleInputChange}
+                                style={{
+                                    width: '100%',
+                                    padding: '8px',
+                                    border: '1px solid #ddd',
+                                    borderRadius: '4px',
+                                    height: '80px'
+                                }}
+                            />
+                        </div>
+                        <div style={{ marginBottom: '15px' }}>
+                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                                Category:
+                            </label>
+                            <select
+                                name="category"
+                                value={pinDetails.category}
+                                onChange={handleInputChange}
+                                required
+                                style={{
+                                    width: '100%',
+                                    padding: '8px',
+                                    border: '1px solid #ddd',
+                                    borderRadius: '4px'
+                                }}
+                            >
+                                <option value="">Select a category</option>
+                                <option value="Landmark">Landmark</option>
+                                <option value="Restaurant">Restaurant</option>
+                                <option value="Nature">Nature</option>
+                                <option value="Event">Event</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div style={{ marginBottom: '15px', display: 'flex', alignItems: 'center' }}>
+                            <input
+                                type="checkbox"
+                                name="public"
+                                checked={pinDetails.public}
+                                onChange={handleInputChange}
+                                style={{ width: 'auto', marginRight: '10px' }}
+                            />
+                            <label>Public Pin</label>
+                        </div>
+                        <div style={{ marginBottom: '15px' }}>
+                            <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>
+                                Coordinates:
+                            </label>
+                            <p>X (Longitude): {pinDetails.x.toFixed(5)}</p>
+                            <p>Y (Latitude): {pinDetails.y.toFixed(5)}</p>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+                            <button
+                                onClick={() => setShowPinForm(false)}
+                                style={{
+                                    padding: '8px 16px',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={savePinWithDetails}
+                                style={{
+                                    padding: '8px 16px',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    cursor: 'pointer',
+                                    backgroundColor: '#007bff',
+                                    color: 'white'
+                                }}
+                            >
+                                Save Pin
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
