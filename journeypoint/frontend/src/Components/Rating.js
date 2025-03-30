@@ -1,9 +1,7 @@
 import React, { useState } from "react";
 import Navbar from "./Navbar";
+import Footer from "./footer";
 import "leaflet/dist/leaflet.css";
-
-// Utility function to introduce a delay
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const Pin = () => {
     const [suggestions, setSuggestions] = useState([]);
@@ -12,7 +10,7 @@ const Pin = () => {
     const [ratingInput, setRatingInput] = useState(0);
     const [commentInput, setCommentInput] = useState("");
 
-   
+    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     const handleInputChange = async (e) => {
         const value = e.target.value;
@@ -52,51 +50,82 @@ const Pin = () => {
 
     const handleRatingSubmit = async () => {
         if (selectedLocation) {
-            const locationId = selectedLocation.id;
-            const userName = localStorage.getItem('username'); // Fetch the user's name
+            const locationName = selectedLocation.name;
+            const userName = localStorage.getItem('username');
 
-            setRatings((prevRatings) => {
-                const currentRatings = prevRatings[locationId] || [];
-                const updatedRatings = [
-                    ...currentRatings,
-                    {
+            try {
+                const response = await fetch('https://jp-backend-kc80.onrender.com/api/reviews', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        location: locationName,
                         rating: ratingInput,
                         comment: commentInput,
-                        name: userName, // Use the fetched name
-                    },
-                ];
-                return {
-                    ...prevRatings,
-                    [locationId]: updatedRatings,
-                };
-            });
-            setRatingInput(0);
-            setCommentInput("");
+                        username: userName,
+                    }),
+                });
+
+                if (response.ok) {
+                    fetchRatings();
+                    setRatingInput(0);
+                    setCommentInput("");
+                } else {
+                    console.error('Failed to submit rating:', response.statusText);
+                }
+            } catch (error) {
+                console.error('Error submitting rating:', error);
+            }
         }
     };
 
-    const calculateAverageRating = (locationId) => {
-        const locationRatings = ratings[locationId] || [];
+    const fetchRatings = async () => {
+        try {
+            const response = await fetch('https://jp-backend-kc80.onrender.com/api/reviews');
+            if (response.ok) {
+                const data = await response.json();
+                const groupedRatings = data.reduce((acc, review) => {
+                    if (!acc[review.location]) {
+                        acc[review.location] = [];
+                    }
+                    acc[review.location].push(review);
+                    return acc;
+                }, {});
+                setRatings(groupedRatings);
+            } else {
+                console.error('Failed to fetch ratings:', response.statusText);
+            }
+        } catch (error) {
+            console.error('Error fetching ratings:', error);
+        }
+    };
+
+    React.useEffect(() => {
+        fetchRatings();
+    }, []);
+
+    const calculateAverageRating = (locationName) => {
+        const locationRatings = ratings[locationName] || [];
         if (locationRatings.length === 0) return 0;
         const total = locationRatings.reduce((sum, entry) => sum + entry.rating, 0);
         return (total / locationRatings.length).toFixed(1);
     };
 
     const sortedLocations = Object.keys(ratings)
-        .map((locationId) => ({
-            id: locationId,
-            name: ratings[locationId][0]?.name || "Unknown",
-            averageRating: calculateAverageRating(locationId),
-            reviews: ratings[locationId],
+        .map((locationName) => ({
+            name: locationName,
+            averageRating: calculateAverageRating(locationName),
+            reviews: ratings[locationName],
         }))
         .sort((a, b) => b.averageRating - a.averageRating);
 
     return (
-        <div>
+        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
-            <div className="container-fluid">
-                <div className="row vh-100">
-                    <div className="col-12 pt-3">
+            <div className="container mt-4" style={{ flex: 1 }}>
+                <div className="row">
+                    <div className="col-md-8 offset-md-2">
                         <form className="row g-3">
                             <div className="col-12">
                                 <label htmlFor="inputLocation" className="form-label">
@@ -187,13 +216,13 @@ const Pin = () => {
                             <h5>Top Rated Locations</h5>
                             <ul className="list-group">
                                 {sortedLocations.map((location) => (
-                                    <li key={location.id} className="list-group-item">
+                                    <li key={location.name} className="list-group-item">
                                         <strong>{location.name}</strong> - Average Rating:{" "}
                                         {location.averageRating}
                                         <ul className="mt-2">
                                             {location.reviews.map((review, index) => (
                                                 <li key={index}>
-                                                    {review.name} , {review.rating} : {" "}
+                                                    {review.username}, {review.rating}/5 : {" "}
                                                     {review.comment}
                                                 </li>
                                             ))}
@@ -205,6 +234,7 @@ const Pin = () => {
                     </div>
                 </div>
             </div>
+            <Footer />
         </div>
     );
 };
