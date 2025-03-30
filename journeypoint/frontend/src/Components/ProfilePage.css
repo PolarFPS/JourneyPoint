@@ -371,3 +371,102 @@
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+/* Follow Button Styles */
+.follow-btn {
+  padding: 6px 24px;
+  border: none;
+  border-radius: 4px;
+  background-color: #0095f6;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.follow-btn.following {
+  background-color: white;
+  color: black;
+  border: 1px solid #dbdbdb;
+}
+
+.follow-btn.following:hover {
+  background-color: #ff4d4d;
+  color: white;
+  border-color: #ff4d4d;
+}
+
+.post-comments-section {
+  margin-top: 15px;
+  border-top: 1px solid #eee;
+  padding-top: 10px;
+}
+
+.comments-list {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.comment {
+  margin-bottom: 8px;
+  padding: 5px;
+  background: #f5f5f5;
+  border-radius: 4px;
+}
+
+.add-comment {
+  margin-top: 10px;
+}
+
+.add-comment form {
+  display: flex;
+}
+
+.add-comment input {
+  flex-grow: 1;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px 0 0 4px;
+}
+
+.add-comment button {
+  padding: 8px 12px;
+  background: #3897f0;
+  color: white;
+  border: none;
+  border-radius: 0 4px 4px 0;
+  cursor: pointer;
+}
+
+.like-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0;
+  margin-right: 15px;
+  display: flex;
+  align-items: center;
+}
+
+.like-button:hover {
+  opacity: 0.8;
+}
+
+.post-stats {
+  display: flex;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.like-button.liked {
+  color: #ed4956; /* Instagram-like red color */
+  font-weight: bold;
+}
+
+.like-button:disabled {
+  cursor: default;
+  opacity: 1;
+}

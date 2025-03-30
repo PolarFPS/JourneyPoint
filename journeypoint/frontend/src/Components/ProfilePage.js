@@ -9,25 +9,29 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const [newComment, setNewComment] = useState('');
   const [userData, setUserData] = useState({
     username: '',
     bio: 'No bio yet',
     profilePicture: '',
     posts: [],
-    followers: 0,
-    following: 0,
+    followers: [],
+    following: [],
     postsCount: 0,
   });
   const [showNewPostModal, setShowNewPostModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
   const [showPostDetailModal, setShowPostDetailModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
+  const [likedPosts, setLikedPosts] = useState([]);
   const [newPost, setNewPost] = useState({
     image: null,
     description: '',
     tags: '',
     public: false,
-    pin_id: null
+    pin_id: null,
+    likes: 0,
+    comments: {},
   });
   const [editProfile, setEditProfile] = useState({
     bio: '',
@@ -77,8 +81,8 @@ const ProfilePage = () => {
           username: user[0].username,
           bio: user[0].bio || 'No bio yet',
           profilePicture: user[0].profile_picture,
-          followers: user[0].followers || 0,
-          following: user[0].following || 0,
+          followers: user[0].followers || [],
+          following: user[0].following || [],
         }));
       }
     } catch (error) {
@@ -236,6 +240,104 @@ const ProfilePage = () => {
     }
   };
 
+  const handleAddComment = async (e) => {
+    e.preventDefault();
+    if (!newComment.trim() || !selectedPost || !userData.username) return;
+
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts/${selectedPost.id}/comment`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          username: userData.username,
+          comment: newComment
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to add comment');
+
+      // Create the new comment entry
+      const newCommentEntry = {
+        [userData.username]: newComment
+      };
+
+      // Update the selected post
+      setSelectedPost(prev => ({
+        ...prev,
+        comments: {
+          ...(prev.comments || {}),
+          ...newCommentEntry
+        }
+      }));
+
+      // Update the post in the main posts list
+      setUserData(prev => ({
+        ...prev,
+        posts: prev.posts.map(post =>
+          post.id === selectedPost.id
+            ? {
+                ...post,
+                comments: {
+                  ...(post.comments || {}),
+                  ...newCommentEntry
+                }
+              }
+            : post
+        )
+      }));
+
+      setNewComment('');
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      alert('Failed to add comment. Please try again.');
+    }
+  };
+
+  const handleLikePost = async (postId) => {
+    // Check if user already liked this post
+    if (likedPosts.includes(postId)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts/${postId}/like`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) throw new Error('Failed to like post');
+
+      const result = await response.json();
+
+      // Update liked posts state
+      setLikedPosts(prev => [...prev, postId]);
+
+      // Update the selected post's like count
+      setSelectedPost(prev => ({
+        ...prev,
+        likes: result.likes
+      }));
+
+      // Also update the post in the main posts list
+      setUserData(prev => ({
+        ...prev,
+        posts: prev.posts.map(post =>
+          post.id === postId
+            ? { ...post, likes: result.likes }
+            : post
+        )
+      }));
+
+    } catch (error) {
+      console.error('Error liking post:', error);
+      alert('Failed to like post. Please try again.');
+    }
+  };
+
   // Open edit profile modal with current data
   const openEditProfileModal = () => {
     setEditProfile({
@@ -268,8 +370,8 @@ const ProfilePage = () => {
             <div className="username">{userData.username}</div>
             <div className="stats">
               <span><strong>{userData.postsCount}</strong> posts</span>
-              <span><strong>{userData.followers}</strong> followers</span>
-              <span><strong>{userData.following}</strong> following</span>
+              <span><strong>{userData.followers.length}</strong> followers</span>
+              <span><strong>{userData.following.length}</strong> following</span>
             </div>
             <div className="bio">{userData.bio}</div>
             <div className="profile-buttons">
@@ -287,7 +389,7 @@ const ProfilePage = () => {
                 <img src={post.image_url} alt={`Post ${index}`} />
                 <div className="post-overlay">
                   <span className="post-likes">❤️ {post.likes || 0}</span>
-                  <span className="post-comments">💬 {post.comments || 0}</span>
+                  <span className="post-comments">💬 {Object.keys(post.comments || {}).length}</span>
                 </div>
               </div>
             ))}
@@ -344,9 +446,47 @@ const ProfilePage = () => {
                   </div>
                 )}
                 <div className="post-stats">
-                  <span>❤️ {selectedPost.likes || 0} likes</span>
-                  <span>💬 {selectedPost.comments || 0} comments</span>
+                  <button
+                      className={`like-button ${likedPosts.includes(selectedPost.id) ? 'liked' : ''}`}
+                      onClick={() => handleLikePost(selectedPost.id)}
+                      disabled={likedPosts.includes(selectedPost.id)}
+                    >
+                      {likedPosts.includes(selectedPost.id) ? (
+                        '❤️ Liked'
+                      ) : (
+                        `❤️ ${selectedPost.likes || 0} likes`
+                      )}
+                  </button>
+                  <span>💬 {Object.keys(selectedPost.comments || {}).length} comments</span>
                 </div>
+
+                {/* Comments section */}
+                  <div className="post-comments-section">
+                    <h4>Comments</h4>
+                    {Object.keys(selectedPost.comments || {}).length > 0 ? (
+                      <div className="comments-list">
+                        {Object.entries(selectedPost.comments || {}).map(([username, comment]) => (
+                          <div key={username} className="comment">
+                            <strong>{username}:</strong> {comment}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>No comments yet</p>
+                    )}
+                  </div>
+
+                  <div className="add-comment">
+                    <form onSubmit={handleAddComment}>
+                      <input
+                        type="text"
+                        placeholder="Add a comment..."
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                      />
+                      <button type="submit">Post</button>
+                    </form>
+                  </div>
                 <div className="post-date">
                   Posted on: {new Date(selectedPost.created_at).toLocaleDateString()}
                 </div>

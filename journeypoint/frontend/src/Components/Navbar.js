@@ -79,6 +79,13 @@ const Navbar = () => {
                 <Link className="nav-link active" to="/review">Review</Link>
               </li>
             )}
+            {/* Profile link only visible when logged in */}
+            {isLoggedIn && (
+              <li className="nav-item">
+                <Link className="nav-link active" to="/explore">Explore</Link>
+              </li>
+            )}
+
             
           </ul>
 
