@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Navbar from "./Navbar";
 import Footer from "./footer";
 import "leaflet/dist/leaflet.css";
@@ -9,6 +9,7 @@ const Pin = () => {
     const [ratings, setRatings] = useState({});
     const [ratingInput, setRatingInput] = useState(0);
     const [commentInput, setCommentInput] = useState("");
+    const commentsContainerRef = useRef(null);
 
     const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -101,7 +102,7 @@ const Pin = () => {
         }
     };
 
-    React.useEffect(() => {
+    useEffect(() => {
         fetchRatings();
     }, []);
 
@@ -121,7 +122,29 @@ const Pin = () => {
         .sort((a, b) => b.averageRating - a.averageRating);
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: '100vh',
+            background: 'linear-gradient(-45deg, white, lightblue, blue, black)',
+            backgroundSize: '400% 400%',
+            animation: 'gradient 15s ease infinite',
+        }}>
+            <style>
+                {`
+                    @keyframes gradient {
+                        0% {
+                            background-position: 0% 50%;
+                        }
+                        50% {
+                            background-position: 100% 50%;
+                        }
+                        100% {
+                            background-position: 0% 50%;
+                        }
+                    }
+                `}
+            </style>
             <Navbar />
             <div className="container mt-4" style={{ flex: 1 }}>
                 <div className="row">
@@ -214,12 +237,12 @@ const Pin = () => {
 
                         <div className="mt-4">
                             <h5>Top Rated Locations</h5>
-                            <ul className="list-group">
+                            <ul className="list-group" ref={commentsContainerRef} style={{ paddingBottom: '100px' }}>
                                 {sortedLocations.map((location) => (
                                     <li key={location.name} className="list-group-item">
                                         <strong>{location.name}</strong> - Average Rating:{" "}
                                         {location.averageRating}
-                                        <ul className="mt-2">
+                                        <ul className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
                                             {location.reviews.map((review, index) => (
                                                 <li key={index}>
                                                     {review.username}, {review.rating}/5 : {" "}
