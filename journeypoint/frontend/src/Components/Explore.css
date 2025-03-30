@@ -169,3 +169,25 @@
     flex-direction: column;
   }
 }
+
+.post-pin-info {
+  margin: 10px 0;
+  padding: 8px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.go-to-pin-btn {
+  margin-left: 10px;
+  padding: 4px 8px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.go-to-pin-btn:hover {
+  background-color: #0056b3;
+}

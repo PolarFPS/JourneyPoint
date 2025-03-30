@@ -440,11 +440,27 @@ const ProfilePage = () => {
                   <strong>Tags:</strong> {selectedPost.tags || 'No tags'}
                 </div>
                 {selectedPost.pin_id && (
-                  <div className="post-pin-info">
-                    <strong>Location:</strong>
-                    {pins.find(pin => pin.id === selectedPost.pin_id)?.pin_name || 'Unknown location'}
-                  </div>
-                )}
+                                  <div className="post-pin-info">
+                                    <strong>Location:</strong>
+                                    {pins.find(pin => pin.id === selectedPost.pin_id)?.pin_name || 'Unknown location'}
+                                    <button
+                                      className="go-to-pin-btn"
+                                      onClick={() => {
+                                        const pin = pins.find(p => p.id === selectedPost.pin_id);
+                                        if (pin) {
+                                          navigate('/visit', {
+                                            state: {
+                                              pinLocation: { lat: pin.y, lng: pin.x }
+                                            }
+                                          });
+                                        }
+                                      }}
+                                    >
+                                      Go to Pin
+                                    </button>
+                                  </div>
+                                )}
+
                 <div className="post-stats">
                   <button
                       className={`like-button ${likedPosts.includes(selectedPost.id) ? 'liked' : ''}`}

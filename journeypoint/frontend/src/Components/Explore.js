@@ -17,44 +17,50 @@ const Explore = () => {
   const [users, setUsers] = useState({});
   const [likedPosts, setLikedPosts] = useState([]);
   const [newComment, setNewComment] = useState('');
+  const [pins, setPins] = useState([]);
 
-  // Fetch all public posts
-  useEffect(() => {
-    const fetchPublicPosts = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch('https://jp-backend-kc80.onrender.com/api/userposts');
-        const data = await response.json();
-        // Filter for public posts only
-        const filteredPosts = Array.isArray(data) ? data.filter(post => post.public) : [];
-        setPublicPosts(filteredPosts);
+   // Fetch all public posts and pins
+    useEffect(() => {
+      const fetchPublicPosts = async () => {
+        setIsLoading(true);
+        try {
+          // Fetch public posts
+          const postsResponse = await fetch('https://jp-backend-kc80.onrender.com/api/userposts');
+          const postsData = await postsResponse.json();
+          const filteredPosts = Array.isArray(postsData) ? postsData.filter(post => post.public) : [];
+          setPublicPosts(filteredPosts);
 
-        // Fetch user data for each post's author
-        const uniqueUsernames = [...new Set(filteredPosts.map(post => post.username))];
-        const usersData = {};
-        for (const username of uniqueUsernames) {
-          const userResponse = await fetch(`https://jp-backend-kc80.onrender.com/api/users?username=${username}`);
-          const userData = await userResponse.json();
-          if (userData.length > 0) {
-            usersData[username] = userData[0];
+          // Fetch all pins
+          const pinsResponse = await fetch('https://jp-backend-kc80.onrender.com/api/pins');
+          const pinsData = await pinsResponse.json();
+          setPins(Array.isArray(pinsData) ? pinsData : []);
+
+          // Fetch user data for each post's author
+          const uniqueUsernames = [...new Set(filteredPosts.map(post => post.username))];
+          const usersData = {};
+          for (const username of uniqueUsernames) {
+            const userResponse = await fetch(`https://jp-backend-kc80.onrender.com/api/users?username=${username}`);
+            const userData = await userResponse.json();
+            if (userData.length > 0) {
+              usersData[username] = userData[0];
+            }
           }
-        }
-        setUsers(usersData);
+          setUsers(usersData);
 
-        // Load liked posts from localStorage
-        const storedLikes = localStorage.getItem('likedPosts');
-        if (storedLikes) {
-          setLikedPosts(JSON.parse(storedLikes));
+          // Load liked posts from localStorage
+          const storedLikes = localStorage.getItem('likedPosts');
+          if (storedLikes) {
+            setLikedPosts(JSON.parse(storedLikes));
+          }
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        } finally {
+          setIsLoading(false);
         }
-      } catch (error) {
-        console.error('Error fetching public posts:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      };
 
-    fetchPublicPosts();
-  }, []);
+      fetchPublicPosts();
+    }, []);
 
   // Handle search for users
   const handleSearch = async (e) => {
@@ -133,6 +139,7 @@ const Explore = () => {
   const handleAddComment = async (e) => {
     e.preventDefault();
     if (!newComment.trim() || !selectedPost || !localStorage.getItem('username')) return;
+          const storedUsername = localStorage.getItem('username');
 
     try {
       const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts/${selectedPost.id}/comment`, {
@@ -141,21 +148,24 @@ const Explore = () => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          username: localStorage.getItem('username'),
+          username: storedUsername,
           comment: newComment
         }),
       });
 
       if (!response.ok) throw new Error('Failed to add comment');
 
-      const newCommentData = await response.json();
+      // Create the new comment entry
+      const newCommentEntry = {
+         [localStorage.getItem('username')]: newComment
+      };
 
       // Update the selected post's comments
       setSelectedPost(prev => ({
         ...prev,
         comments: {
           ...(prev.comments || {}),
-          [newCommentData.username]: newCommentData.comment
+          ...newCommentEntry
         }
       }));
 
@@ -167,7 +177,7 @@ const Explore = () => {
                 ...post,
                 comments: {
                   ...(post.comments || {}),
-                  [newCommentData.username]: newCommentData.comment
+                  ...newCommentEntry
                 }
               }
             : post
@@ -285,6 +295,28 @@ const Explore = () => {
                 <div className="post-tags">
                   <strong>Tags:</strong> {selectedPost.tags || 'No tags'}
                 </div>
+                {/* Add this section for the pin location */}
+                {selectedPost.pin_id && (
+                  <div className="post-pin-info">
+                    <strong>Location: </strong>
+                      {pins.find(pin => pin.id === selectedPost.pin_id)?.pin_name || 'Unknown location'}
+                        <button
+                          className="go-to-pin-btn"
+                          onClick={() => {
+                          const pin = pins.find(p => p.id === selectedPost.pin_id);
+                          if (pin) {
+                            navigate('/visit', {
+                              state: {
+                                pinLocation: { lat: pin.y, lng: pin.x }
+                               }
+                            });
+                           }
+                          }}
+                          >
+                           Go to Pin
+                        </button>
+                  </div>
+                )}
                 <div className="post-stats">
                   <button
                     className={`like-button ${likedPosts.includes(selectedPost.id) ? 'liked' : ''}`}

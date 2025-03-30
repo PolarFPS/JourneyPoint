@@ -29,6 +29,7 @@ const UserProfile = () => {
   const [likedPosts, setLikedPosts] = useState([]);
   const [isFollowing, setIsFollowing] = useState(false);
   const [isUpdatingFollow, setIsUpdatingFollow] = useState(false);
+  const [pins, setPins] = useState([]);
 
   // Default profile picture URL
   const defaultProfilePic = 'https://journeypoint-bucket.s3.us-east-2.amazonaws.com/uploads/default_profile_pic.jpg';
@@ -47,6 +48,7 @@ const UserProfile = () => {
       fetchLoggedInUserData(storedUsername);
       fetchUserData(username);
       fetchUserPosts(username);
+      fetchUserPins(username);
     } else {
       navigate('/login');
     }
@@ -64,6 +66,16 @@ const UserProfile = () => {
     setSelectedPost(post);
     setShowPostDetailModal(true);
   };
+  // Fetch user pins
+    const fetchUserPins = async (username) => {
+      try {
+        const response = await fetch(`https://jp-backend-kc80.onrender.com/api/pins?username=${username}`);
+        const data = await response.json();
+        setPins(Array.isArray(data) ? data : []);
+      } catch (error) {
+        console.error('Error fetching pins:', error);
+      }
+    };
 
   // Fetch user profile data
   const fetchUserData = async (username) => {
@@ -395,6 +407,28 @@ const UserProfile = () => {
                 <div className="post-tags">
                   <strong>Tags:</strong> {selectedPost.tags || 'No tags'}
                 </div>
+                 {/* Add this section for the pin location */}
+                  {selectedPost.pin_id && (
+                     <div className="post-pin-info">
+                          <strong>Location:</strong>
+                              {pins.find(pin => pin.id === selectedPost.pin_id)?.pin_name || 'Unknown location'}
+                                 <button
+                                   className="go-to-pin-btn"
+                                   onClick={() => {
+                                    const pin = pins.find(p => p.id === selectedPost.pin_id);
+                                      if (pin) {
+                                         navigate('/visit', {
+                                            state: {
+                                              pinLocation: { lat: pin.y, lng: pin.x }
+                                            }
+                                         });
+                                      }
+                                    }}
+                                     >
+                                     Go to Pin
+                                 </button>
+                     </div>
+                  )}
                 <div className="post-stats">
                   <button
                       className={`like-button ${likedPosts.includes(selectedPost.id) ? 'liked' : ''}`}
