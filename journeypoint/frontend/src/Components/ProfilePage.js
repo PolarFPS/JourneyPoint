@@ -24,6 +24,10 @@ const ProfilePage = () => {
   const [showPostDetailModal, setShowPostDetailModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
   const [likedPosts, setLikedPosts] = useState([]);
+  const [showFollowModal, setShowFollowModal] = useState(false);
+  const [followListType, setFollowListType] = useState(''); // 'followers' or 'following'
+  const [followList, setFollowList] = useState([]);
+  const [isLoadingFollowList, setIsLoadingFollowList] = useState(false);
   const [newPost, setNewPost] = useState({
     image: null,
     description: '',
@@ -116,6 +120,33 @@ const ProfilePage = () => {
     }
   };
 
+const showFollowList = async (type) => {
+  setFollowListType(type);
+  setIsLoadingFollowList(true);
+  setShowFollowModal(true);
+
+  try {
+    // Get the appropriate list of usernames
+    const usernames = type === 'followers' ? userData.followers : userData.following;
+
+    // Fetch details for each user in parallel
+    const usersData = await Promise.all(
+      usernames.map(async (username) => {
+        const response = await fetch(`https://jp-backend-kc80.onrender.com/api/getuser?username=${username}`);
+        const user = await response.json();
+        return user[0]; // Assuming the API returns an array
+      })
+    );
+
+    setFollowList(usersData.filter(user => user)); // Filter out any undefined users
+  } catch (error) {
+    console.error(`Error fetching ${type}:`, error);
+    setFollowList([]); // Reset on error
+  } finally {
+    setIsLoadingFollowList(false);
+  }
+};
+
   // Upload image and return URL
   const uploadImage = async (file) => {
     const formData = new FormData();
@@ -131,6 +162,35 @@ const ProfilePage = () => {
     } catch (error) {
       console.error('Error uploading image:', error);
       return null;
+    }
+  };
+
+  const handleDeletePost = async (postId) => {
+    if (!window.confirm('Are you sure you want to delete this post?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts/${postId}/delete`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) throw new Error('Failed to delete post');
+
+      // Remove the post from local state
+      setUserData(prev => ({
+        ...prev,
+        posts: prev.posts.filter(post => post.id !== postId),
+        postsCount: prev.postsCount - 1
+      }));
+
+      // Close the modal if open
+      setShowPostDetailModal(false);
+
+      alert('Post deleted successfully');
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      alert('Failed to delete post. Please try again.');
     }
   };
 
@@ -164,7 +224,7 @@ const ProfilePage = () => {
         body: JSON.stringify(postData),
       });
 
-      if (!response.ok) throw new Error('Post creation failed');
+      if (!response.ok) throw new Error('Post creation failed' + response + postData.pin_id);
 
       await fetchUserPosts(userData.username);
       setShowNewPostModal(false);
@@ -177,7 +237,7 @@ const ProfilePage = () => {
       });
     } catch (error) {
       console.error('Error creating post:', error);
-      alert('Failed to create post. Please try again.');
+      alert('Failed to create post. Please try again.' + error);
     } finally {
       setIsUploading(false);
     }
@@ -370,8 +430,18 @@ const ProfilePage = () => {
             <div className="username">{userData.username}</div>
             <div className="stats">
               <span><strong>{userData.postsCount}</strong> posts</span>
-              <span><strong>{userData.followers.length}</strong> followers</span>
-              <span><strong>{userData.following.length}</strong> following</span>
+              <span
+                  className="clickable-stat"
+                  onClick={() => showFollowList('followers')}
+                >
+                  <strong>{userData.followers.length}</strong> followers
+                </span>
+              <span
+                  className="clickable-stat"
+                  onClick={() => showFollowList('following')}
+                >
+                  <strong>{userData.following.length}</strong> following
+                </span>
             </div>
             <div className="bio">{userData.bio}</div>
             <div className="profile-buttons">
@@ -426,12 +496,22 @@ const ProfilePage = () => {
               </div>
               <div className="post-details">
                 <div className="post-user-info">
-                  <img
-                    src={userData.profilePicture || defaultProfilePic}
-                    alt="Profile"
-                    className="post-user-avatar"
-                  />
-                  <span className="post-username">{userData.username}</span>
+                  <div className="post-user-left">
+                      <img
+                        src={userData.profilePicture || defaultProfilePic}
+                        alt="Profile"
+                        className="post-user-avatar"
+                      />
+                      <span className="post-username">{userData.username}</span>
+                    </div>
+                    {userData.username === selectedPost.username && (
+                      <button
+                        className="delete-post-btn"
+                        onClick={() => handleDeletePost(selectedPost.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
                 </div>
                 <div className="post-description">
                   <p>{selectedPost.description}</p>
@@ -570,7 +650,7 @@ const ProfilePage = () => {
                   />
                 </div>
                 <div className="form-group">
-                  <label>Associate with Pin (optional)</label>
+                  <label>Associate with Pin (required)</label>
                   <select
                     name="pin_id"
                     value={newPost.pin_id || ''}
@@ -578,12 +658,29 @@ const ProfilePage = () => {
                     disabled={isUploading}
                   >
                     <option value="">No pin selected</option>
-                    {pins.map((pin) => (
-                      <option key={pin.id} value={pin.id}>
-                        {pin.pin_name} ({pin.x.toFixed(2)}, {pin.y.toFixed(2)})
-                      </option>
-                    ))}
-                  </select>
+                        {pins.length > 0 ? (
+                          pins.map((pin) => (
+                            <option key={pin.id} value={pin.id}>
+                              {pin.pin_name} ({pin.x.toFixed(2)}, {pin.y.toFixed(2)})
+                            </option>
+                          ))
+                        ) : (
+                          <option value="" disabled>
+                            No pins available - Create your first pin
+                          </option>
+                        )}
+                      </select>
+                      {pins.length === 0 && (
+                        <button
+                          className="create-pin-button"
+                          onClick={() => {
+                            setShowNewPostModal(false);
+                            navigate('/visit'); // Or whatever your pin creation route is
+                          }}
+                        >
+                          Create Pin
+                        </button>
+                      )}
                 </div>
                 <div className="form-group checkbox">
                   <label>
@@ -680,7 +777,60 @@ const ProfilePage = () => {
           </motion.div>
         </div>
       )}
+      {showFollowModal && (
+        <div className="popup-overlay" onClick={() => setShowFollowModal(false)}>
+          <motion.div
+            className="popup-content follow-list-modal"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="follow-modal-header">
+              <h3>{followListType === 'followers' ? 'Followers' : 'Following'}</h3>
+              <button
+                className="close-modal-btn"
+                onClick={() => setShowFollowModal(false)}
+              >
+                ×
+              </button>
+            </div>
 
+            {isLoadingFollowList ? (
+              <div className="loading">Loading...</div>
+            ) : followList.length > 0 ? (
+              <div className="follow-list">
+                {followList.map((user) => (
+                  <div
+                    key={user.username}
+                    className="follow-item"
+                    onClick={() => {
+                      setShowFollowModal(false);
+                      navigate(`/profile/${user.username}`);
+                    }}
+                  >
+                    <img
+                      src={user.profile_picture || defaultProfilePic}
+                      alt={user.username}
+                      className="follow-avatar"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = defaultProfilePic;
+                      }}
+                    />
+                    <span className="follow-username">{user.username}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty-list">
+                No {followListType === 'followers' ? 'followers' : 'people followed'} yet
+              </div>
+            )}
+          </motion.div>
+        </div>
+      )}
       <Footer />
     </div>
   );
