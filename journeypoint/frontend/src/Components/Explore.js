@@ -281,7 +281,7 @@ const Explore = () => {
                 />
               </div>
               <div className="post-details">
-                <div className="post-user-info" onClick={() => navigateToProfile(selectedPost.username)}>
+                <div className="post-user-info2" onClick={() => navigateToProfile(selectedPost.username)}>
                   <img
                     src={users[selectedPost.username]?.profile_picture || 'https://journeypoint-bucket.s3.us-east-2.amazonaws.com/uploads/default_profile_pic.jpg'}
                     alt="Profile"

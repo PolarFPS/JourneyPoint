@@ -170,6 +170,12 @@
   }
 }
 
+.post-user-info2 {
+  display: flex;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
 .post-pin-info {
   margin: 10px 0;
   padding: 8px;
