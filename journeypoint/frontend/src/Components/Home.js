@@ -31,23 +31,23 @@ const Home = () => {
     if (storedUsername && storedLoginStatus === 'true') {
       setUsername(storedUsername);
       setIsLoggedIn(true);
-      fetchPins();
+      fetchPins(storedUsername);
+    } else {
+      fetchPins(null);
     }
-    else {
-      fetchPins();
-    }
-
-    
   }, []);
-
-  
 
   // Fetch pins from server
   const fetchPins = (username) => {
     fetch(`https://jp-backend-kc80.onrender.com/api/pins`)
       .then(response => response.json())
       .then(data => {
-        const formattedPins = data.map(pin => ({
+        // Filter pins: show public ones OR private ones belonging to the logged-in user
+        const filteredPins = data.filter(pin =>
+          pin.public || (username && pin.username === username)
+        );
+
+        const formattedPins = filteredPins.map(pin => ({
           ...pin,
           lat: pin.y,
           lng: pin.x
@@ -168,7 +168,11 @@ const Home = () => {
                     <em>By: {pin.username}</em>
                     <br />
                     <small>Category: {pin.category || "Unknown"}</small>
-                    {pin.public && <div><small>Status: Public</small></div>}
+                    {pin.public ? (
+                      <div><small>Status: Public</small></div>
+                    ) : (
+                      <div><small>Status: Private (only visible to you)</small></div>
+                    )}
                   </Popup>
                 </Marker>
               ))}
@@ -199,7 +203,7 @@ const Home = () => {
                 <h2 className='display-5'>
                   {username ? "" : "Completely Free"}
                 </h2>
-                {username ? "" : "JourneyPoint is completely free to use, with no hidden fees or subscriptions. We believe that travelers should have the freedom to share their favorite locations and experiences with the world without worrying about any limitations, restrictions, or costs. Whether you're marking your personal highlights or inspiring others, JourneyPoint makes it easy for you to connect with a global community of explorers."}
+                {username ? "" : ""}
               </div>
             </div>
           </div>
