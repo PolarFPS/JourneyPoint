@@ -126,7 +126,7 @@ const Login = () => {
           )}
         </Form>
       </div>
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 };

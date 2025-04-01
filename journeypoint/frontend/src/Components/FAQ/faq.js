@@ -30,11 +30,11 @@ export default function App() {
         <MDBAccordionItem collapseId={4} headerTitle="Is the content tailored for solo travelers, families, or groups?">
           We cater to all types of travelers! Whether you're a solo adventurer, traveling with family, or exploring with friends, you'll find content tailored to your travel style and needs.
         </MDBAccordionItem>
-        <MDBAccordionItem collapseId={5} headerTitle="Are there recommendations for budget-friendly travel?">
-          Yes, we have a dedicated section for budget-friendly travel tips, featuring affordable destinations, cost-saving strategies, and tricks to make the most of your money while traveling.
+        <MDBAccordionItem collapseId={5} headerTitle="Are there any hidden fees, subscriptions, or service costs?">
+          No, this website is completely free to use. You can access all our features and resources without any charges or hidden fees.
         </MDBAccordionItem>
-        <MDBAccordionItem collapseId={6} headerTitle="Do you offer any travel planning tools or services?">
-          We provide travel planning resources like itinerary templates, packing checklists, and destination guides. While we don't offer booking services, we link to trusted travel partners for your convenience.
+        <MDBAccordionItem collapseId={6} headerTitle="Can anybody see my pins and posts?">
+          No, only users that are logged in and members of our community can view your pins and posts.
         </MDBAccordionItem>
       </MDBAccordion>
     </MDBContainer>

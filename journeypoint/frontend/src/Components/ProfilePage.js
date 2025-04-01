@@ -831,7 +831,7 @@ const showFollowList = async (type) => {
           </motion.div>
         </div>
       )}
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 };
