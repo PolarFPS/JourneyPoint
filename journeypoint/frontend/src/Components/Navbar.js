@@ -99,11 +99,6 @@ const Navbar = () => {
                   </Dropdown.Toggle>
 
                   <Dropdown.Menu>
-                    <Dropdown.Item as={Link} to="/about">About</Dropdown.Item>
-                    <Dropdown.Item as={Link} to="/services">Services</Dropdown.Item>
-                    <Dropdown.Divider />
-                    <Dropdown.Item href="#">Contact</Dropdown.Item>
-                    <Dropdown.Divider />
                     <Dropdown.Item onClick={handleLogout}>Logout</Dropdown.Item>
                   </Dropdown.Menu>
                 </Dropdown>
