@@ -58,6 +58,12 @@ const UserProfile = () => {
     }
   }, [navigate, username]);
 
+  useEffect(() => {
+    if (loggedInUserData.username && userData.username) {
+      fetchUserPosts(userData.username);
+    }
+  }, [isFollowing, loggedInUserData.username, userData.username]);
+
   // Check if logged in user is following this profile
   useEffect(() => {
     if (loggedInUserData.username && userData.followers) {
@@ -65,11 +71,6 @@ const UserProfile = () => {
     }
   }, [loggedInUserData.username, userData.followers]);
 
-  // Handle post click
-  const handlePostClick = (post) => {
-    setSelectedPost(post);
-    setShowPostDetailModal(true);
-  };
   // Fetch user pins
     const fetchUserPins = async (username) => {
       try {
@@ -117,15 +118,24 @@ const UserProfile = () => {
     }
   };
 
-  // Fetch user posts
   const fetchUserPosts = async (username) => {
     try {
       const response = await fetch(`https://jp-backend-kc80.onrender.com/api/userposts?username=${username}`);
       const data = await response.json();
+
+      // Check if viewing own profile or is a follower
+      const isOwnProfile = loggedInUserData.username === username;
+      const isFollower = userData.followers.includes(loggedInUserData.username);
+
+      // Filter posts based on visibility
+      const filteredPosts = Array.isArray(data)
+        ? data.filter(post => isOwnProfile || isFollower || post.public)
+        : [];
+
       setUserData(prev => ({
         ...prev,
-        posts: Array.isArray(data) ? data : [],
-        postsCount: Array.isArray(data) ? data.length : 0
+        posts: filteredPosts,
+        postsCount: filteredPosts.length
       }));
     } catch (error) {
       console.error('Error fetching user posts:', error);
@@ -334,6 +344,24 @@ const UserProfile = () => {
     }
   };
 
+  const canViewPost = (post) => {
+    return (
+      loggedInUserData.username === userData.username || // Own post
+      isFollowing || // Is a follower
+      post.public // Public post
+    );
+  };
+
+  // Then update your handlePostClick:
+  const handlePostClick = (post) => {
+    if (!canViewPost(post)) {
+      alert("You must follow this user to view their private posts");
+      return;
+    }
+    setSelectedPost(post);
+    setShowPostDetailModal(true);
+  };
+
   return (
     <div>
       <Navbar />
@@ -400,9 +428,17 @@ const UserProfile = () => {
           </div>
         ) : (
           <div className="no-posts">
-            <h3>No Posts Yet</h3>
-            <p>When {userData.username} shares photos, they will appear here.</p>
-          </div>
+            {loggedInUserData.username === username ? (
+                  <>
+                    <h3>Share Photos</h3>
+                    <p>When you share photos, they will appear on your profile.</p>
+                  </>
+                ) : isFollowing ? (
+                  <p>{userData.username} hasn't posted anything yet.</p>
+                ) : (
+                  <p>{userData.username} only shares posts with followers.</p>
+                )}
+              </div>
         )}
       </div>
 
