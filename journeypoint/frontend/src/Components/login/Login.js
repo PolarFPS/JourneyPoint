@@ -115,9 +115,6 @@ const Login = () => {
               required
             />
           </Form.Group>
-          <Form.Group className="mb-2" controlId="checkbox">
-            <Form.Check type="checkbox" label="Remember me" />
-          </Form.Group>
           {!loading ? (
             <Button className="w-100" variant="primary" type="submit">
               Log In
@@ -127,20 +124,7 @@ const Login = () => {
               Logging In...
             </Button>
           )}
-          <div className="d-grid justify-content-end">
-            <Button
-              className="text-muted px-0"
-              variant="link"
-              onClick={handlePassword}
-            >
-              Forgot password?
-            </Button>
-          </div>
         </Form>
-        {/* Footer */}
-        <div className="w-100 mb-4 position-absolute bottom-0 start-50 translate-middle-x text-white text-center">
-          Made by Hendrik C | &copy;2022
-        </div>
       </div>
       <Footer />
     </div>
