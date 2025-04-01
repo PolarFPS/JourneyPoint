@@ -30,6 +30,10 @@ const UserProfile = () => {
   const [isFollowing, setIsFollowing] = useState(false);
   const [isUpdatingFollow, setIsUpdatingFollow] = useState(false);
   const [pins, setPins] = useState([]);
+  const [showFollowModal, setShowFollowModal] = useState(false);
+  const [followListType, setFollowListType] = useState(''); // 'followers' or 'following'
+  const [followList, setFollowList] = useState([]);
+  const [isLoadingFollowList, setIsLoadingFollowList] = useState(false);
 
   // Default profile picture URL
   const defaultProfilePic = 'https://journeypoint-bucket.s3.us-east-2.amazonaws.com/uploads/default_profile_pic.jpg';
@@ -128,6 +132,36 @@ const UserProfile = () => {
     }
   };
 
+  const showFollowList = async (type) => {
+    setFollowListType(type);
+    setIsLoadingFollowList(true);
+    setShowFollowModal(true);
+
+    try {
+      const response = await fetch(`https://jp-backend-kc80.onrender.com/api/getuser?username=${username}`);
+      const user = await response.json();
+
+      if (user.length > 0) {
+        const usernames = type === 'followers' ? user[0].followers : user[0].following;
+
+        // Fetch details for each user in the list
+        const usersData = await Promise.all(
+          usernames.map(async (username) => {
+            const userResponse = await fetch(`https://jp-backend-kc80.onrender.com/api/getuser?username=${username}`);
+            const user = await userResponse.json();
+            return user[0];
+          })
+        );
+
+        setFollowList(usersData.filter(user => user)); // Filter out any undefined users
+      }
+    } catch (error) {
+      console.error('Error fetching follow list:', error);
+    } finally {
+      setIsLoadingFollowList(false);
+    }
+  };
+
   // Handle follow/unfollow action
   const handleFollow = async () => {
     if (!loggedInUserData.username || !username || isUpdatingFollow) return;
@@ -137,27 +171,15 @@ const UserProfile = () => {
       if (isFollowing) {
         // Unfollow - remove logged in user from profile's followers and remove profile from logged in user's following
         const formData = new FormData();
-        formData.append("remove_follower", loggedInUserData.username);
+        formData.append("unfollow_username", username);
 
-        const response1 = await fetch(`https://jp-backend-kc80.onrender.com/api/userupdate?username=${username}`, {
+        const response1 = await fetch(`https://jp-backend-kc80.onrender.com/api/userupdate/${loggedInUserData.username}/unfollow`, {
           method: 'PATCH',
           body: formData,
         });
 
         const result1 = await response1.json();
         if (!response1.ok) throw new Error(result1.message || 'Failed to remove follower');
-
-        const formData2 = new FormData();
-        formData2.append("remove_following", username);
-
-        const response2 = await fetch(`https://jp-backend-kc80.onrender.com/api/userupdate?username=${loggedInUserData.username}`, {
-          method: 'PATCH',
-          body: formData2,
-        });
-
-        const result2 = await response2.json();
-        if (!response2.ok) throw new Error(result2.message || 'Failed to remove following');
-
         // Update local state based on successful responses
         setUserData(prev => ({
           ...prev,
@@ -335,19 +357,30 @@ const UserProfile = () => {
             <div className="username">{userData.username}</div>
             <div className="stats">
               <span><strong>{userData.postsCount}</strong> posts</span>
-              <span><strong>{userData.followers.length}</strong> followers</span>
-              <span><strong>{userData.following.length}</strong> following</span>
+              <span
+                  className="clickable-stat"
+                  onClick={() => showFollowList('followers')}
+                >
+                  <strong>{userData.followers.length}</strong> followers
+                </span>
+                <span
+                  className="clickable-stat"
+                  onClick={() => showFollowList('following')}
+                >
+                  <strong>{userData.following.length}</strong> following
+                </span>
             </div>
             <div className="bio">{userData.bio}</div>
             <div className="profile-buttons">
-              <button
-                className={`follow-btn ${isFollowing ? 'following' : ''}`}
-                onClick={handleFollow}
-                disabled={isUpdatingFollow}
-              >
-                {isUpdatingFollow ? '...' :
-                  (isFollowing ? 'Following' : 'Follow')}
-              </button>
+              {loggedInUserData.username !== username && (
+                  <button
+                    className={`follow-btn ${isFollowing ? 'following' : ''}`}
+                    onClick={handleFollow}
+                    disabled={isUpdatingFollow}
+                  >
+                    {isUpdatingFollow ? '...' : (isFollowing ? 'Following' : 'Follow')}
+                  </button>
+                )}
             </div>
           </div>
         </div>
@@ -478,6 +511,61 @@ const UserProfile = () => {
                 </div>
               </div>
             </div>
+          </motion.div>
+        </div>
+      )}
+
+      {showFollowModal && (
+        <div className="popup-overlay" onClick={() => setShowFollowModal(false)}>
+          <motion.div
+            className="popup-content follow-list-modal"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.9, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="follow-modal-header">
+              <h3>{followListType === 'followers' ? 'Followers' : 'Following'}</h3>
+              <button
+                className="close-modal-btn"
+                onClick={() => setShowFollowModal(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            {isLoadingFollowList ? (
+              <div className="loading">Loading...</div>
+            ) : followList.length > 0 ? (
+              <div className="follow-list">
+                {followList.map((user) => (
+                  <div
+                    key={user.username}
+                    className="follow-item"
+                    onClick={() => {
+                      setShowFollowModal(false);
+                      navigate(`/profile/${user.username}`);
+                    }}
+                  >
+                    <img
+                      src={user.profile_picture || defaultProfilePic}
+                      alt={user.username}
+                      className="follow-avatar"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = defaultProfilePic;
+                      }}
+                    />
+                    <span className="follow-username">{user.username}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty-list">
+                No {followListType === 'followers' ? 'followers' : 'following'} yet
+              </div>
+            )}
           </motion.div>
         </div>
       )}
