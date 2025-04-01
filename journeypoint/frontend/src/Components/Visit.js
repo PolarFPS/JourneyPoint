@@ -45,7 +45,6 @@ const Pin = () => {
         popupAnchor: [0, -40],
     });
 
-
     // Initialize map and fetch user data
     useEffect(() => {
         // Check login status
@@ -55,7 +54,9 @@ const Pin = () => {
         if (storedUsername && storedLoginStatus === 'true') {
             setUsername(storedUsername);
             setIsLoggedIn(true);
-            fetchPins();
+            fetchPins(storedUsername);
+        } else {
+            fetchPins(null);
         }
 
         // Initialize map
@@ -85,16 +86,16 @@ const Pin = () => {
         };
     }, []);
 
-     // Handle incoming pin location from state
-        useEffect(() => {
-            if (location.state?.pinLocation && mapInstance.current) {
-                const { lat, lng } = location.state.pinLocation;
-                mapInstance.current.flyTo([lat, lng], 14);
+    // Handle incoming pin location from state
+    useEffect(() => {
+        if (location.state?.pinLocation && mapInstance.current) {
+            const { lat, lng } = location.state.pinLocation;
+            mapInstance.current.flyTo([lat, lng], 14);
 
-                // Clear the state after handling it to prevent re-centering
-                navigate('/visit', { replace: true, state: {} });
-            }
-        }, [location.state, navigate]);
+            // Clear the state after handling it to prevent re-centering
+            navigate('/visit', { replace: true, state: {} });
+        }
+    }, [location.state, navigate]);
 
     // Handle map click for pin placement
     useEffect(() => {
@@ -148,18 +149,24 @@ const Pin = () => {
                     <em>By: ${pin.username}</em>
                     <br />
                     <small>Category: ${pin.category || "Unknown"}</small>
-                    ${pin.public ? '<div><small>Status: Public</small></div>' : ''}
+                    ${pin.public ?
+                        '<div><small>Status: Public</small></div>' :
+                        '<div><small>Status: Private (only visible to you)</small></div>'}
                 `);
             markersRef.current.push(marker);
         });
     }, [pins]);
 
     // Fetch pins from server
-    const fetchPins = () => {
+    const fetchPins = (username) => {
         fetch(`https://jp-backend-kc80.onrender.com/api/pins`)
             .then(response => response.json())
             .then(data => {
-                setPins(data);
+                // Filter pins: show public ones OR private ones belonging to the logged-in user
+                const filteredPins = data.filter(pin =>
+                    pin.public || (username && pin.username === username)
+                );
+                setPins(filteredPins);
             })
             .catch(error => console.error("Error fetching pins:", error));
     };
@@ -213,7 +220,7 @@ const Pin = () => {
                     x: 0,
                     y: 0
                 });
-                fetchPins();
+                fetchPins(username);
             })
             .catch((error) => {
                 console.error("Error saving pin:", error);
