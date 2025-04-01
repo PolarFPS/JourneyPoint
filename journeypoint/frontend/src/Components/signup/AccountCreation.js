@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from "../Navbar";
 import Footer from "../footer";
 import './styles.css';
@@ -15,6 +16,24 @@ const AccountCreation = () => {
   });
 
   const [termsAgreed, setTermsAgreed] = useState(false);
+  const [countries, setCountries] = useState([]);
+  const navigate = useNavigate();
+
+  // Fetch countries on component mount
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try {
+        const response = await fetch('https://restcountries.com/v3.1/all');
+        const data = await response.json();
+        const countryNames = data.map(country => country.name.common);
+        setCountries(countryNames.sort()); // Sort the country names alphabetically
+      } catch (error) {
+        console.error('Error fetching countries:', error);
+      }
+    };
+
+    fetchCountries();
+  }, []);
 
   // Input Handler
   const handleInputChange = (e) => {
@@ -50,12 +69,6 @@ const AccountCreation = () => {
       country_of_origin: formData.country
     };
 
-    // Checkbox for terms
-    if (!termsAgreed) {
-      alert('You must agree to the terms and conditions.');
-      return;
-    }
-
     try {
       const response = await fetch('https://jp-backend-kc80.onrender.com/auth/signup', {
         method: 'POST',
@@ -70,6 +83,7 @@ const AccountCreation = () => {
 
       if (response.ok) {
         alert('Account created successfully!');
+        navigate('/login'); // Redirect to login page upon success
       } else {
         // Error and Detail Alerts
         const errorMessage = data.message || 'Unknown error';
@@ -176,35 +190,25 @@ const AccountCreation = () => {
                       </label>
                     </div>
 
+                    {/* Country Dropdown */}
                     <div className="form-outline mb-4">
-                      <input
-                        type="text"
+                      <select
                         id="form3Example6cg"
                         name="country"
                         value={formData.country}
                         onChange={handleInputChange}
                         className="form-control form-control-lg"
                         required
-                      />
+                      >
+                        <option value="">Select a Country</option>
+                        {countries.map((country, index) => (
+                          <option key={index} value={country}>
+                            {country}
+                          </option>
+                        ))}
+                      </select>
                       <label className="form-label" htmlFor="form3Example6cg">
                         Country of Origin
-                      </label>
-                    </div>
-
-                    <div className="form-check d-flex justify-content-center mb-5">
-                      <input
-                        className="form-check-input me-2"
-                        type="checkbox"
-                        value=""
-                        id="form2Example3cg"
-                        checked={termsAgreed}
-                        onChange={handleCheckboxChange}
-                      />
-                      <label className="form-check-label" htmlFor="form2Example3g">
-                        I agree to all statements in{' '}
-                        <a href="#!" className="text-body">
-                          <u>Terms of service</u>
-                        </a>
                       </label>
                     </div>
 
