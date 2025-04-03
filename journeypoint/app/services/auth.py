@@ -1,9 +1,9 @@
 import jwt
 from datetime import datetime, timedelta
 
-SECRET_KEY = 
-ALGORITHM = 
-ACCESS_TOKEN_EXPIRE_MINUTES = 
+# SECRET_KEY = 
+# ALGORITHM = 
+# ACCESS_TOKEN_EXPIRE_MINUTES = 
 
 
 def create_access_token(data: dict, expires_delta: timedelta = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)):
