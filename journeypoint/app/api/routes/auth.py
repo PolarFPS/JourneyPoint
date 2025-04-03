@@ -16,13 +16,22 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 # User Signup
 @router.post("/signup", response_model=Token)
 def signup(user: UserCreate, db: Session = Depends(get_db)):
+    if not user.passwords_match:
+        raise HTTPException(status_code=400, detail="Passwords do not match")
+
     existing_user = db.query(User).filter(
-        User.username == user.username).first()
+        (User.username == user.username) | (User.email == user.email)).first()
     if existing_user:
-        raise HTTPException(status_code=400, detail="Username already taken")
+        raise HTTPException(status_code=400, detail="Username or email already taken")
 
     hashed_password = pwd_context.hash(user.password)
-    new_user = User(username=user.username, hashed_password=hashed_password)
+    new_user = User(
+        username=user.username,
+        email=user.email,
+        hashed_password=hashed_password,
+        dob=user.dob,
+        country_of_origin=user.country_of_origin
+    )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
